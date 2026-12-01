@@ -389,6 +389,69 @@ html[dir="rtl"] .stage3d canvas{transform:scaleX(-1)}
 @media (min-width:1100px) and (max-width:1320px){ .container{grid-template-columns:196px minmax(0,1fr);column-gap:14px} .tabs button{padding:9px 11px;font-size:13px} }
 @media print{.container{display:block}}
 
+/* ===== v2 ACTIONS: picker, quick preview, notices ===== */
+.pv{cursor:pointer}
+.pv:hover{filter:brightness(.97)}
+tr.pv:hover td{background:var(--primary-light)}
+.pv-btn{margin-inline-start:4px}
+.pv-link{color:var(--primary);font-weight:600;text-decoration:underline dotted;text-underline-offset:3px}
+.lg-own-btn{margin-inline-start:6px}
+/* searchable picker */
+.pk{position:relative;width:100%}
+.pk-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--text);padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:42px}
+.pk-btn:focus-visible{outline:2px solid var(--ring)}
+.pk-btn:disabled{opacity:.6;cursor:not-allowed}
+.pk-btn>span:first-child{flex:1;min-width:0}
+.pk-main{display:block;font-weight:700;overflow-wrap:anywhere}
+.pk-sub{display:block;font-size:11.5px;color:var(--muted);overflow-wrap:anywhere;line-height:1.45;margin-top:1px}
+.pk-ph{color:var(--muted)}
+.pk-caret{color:var(--muted);flex:0 0 auto}
+.pk-panel{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:60;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);padding:8px}
+.pk-q{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:var(--surface-2);color:var(--text);margin-bottom:6px}
+.pk-list{max-height:min(46vh,340px);overflow:auto}
+.pk-item{display:block;width:100%;text-align:start;background:transparent;border:0;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;color:var(--text);cursor:pointer}
+.pk-item:hover,.pk-item:focus-visible{background:var(--primary-light);outline:none}
+.pk-item.on{background:var(--primary-light);box-shadow:inset 3px 0 0 var(--primary)}
+html[dir="rtl"] .pk-item.on{box-shadow:inset -3px 0 0 var(--primary)}
+.pk-clear{color:var(--danger);font-weight:600}
+.pk-grp{font-size:11px;font-weight:700;color:var(--muted);padding:6px 10px 2px}
+.pk-empty{padding:12px;text-align:center;color:var(--muted);font-size:12.5px}
+/* preview popup */
+#lgp-root{position:relative;z-index:400}
+.lgp-overlay{position:fixed;inset:0;background:rgba(8,12,24,.55);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px}
+.lgp{position:relative;width:min(640px,100%);max-height:92vh;overflow:auto;background:var(--surface);color:var(--text);border-radius:20px;box-shadow:var(--shadow-lg);padding:22px 22px 18px;animation:popIn .2s ease;outline:none}
+.lgp-x,.lgp-back{position:absolute;top:12px;border:0;background:var(--surface-2);color:var(--text);border-radius:999px;cursor:pointer;font:inherit;font-size:12px;padding:5px 11px}
+.lgp-x{inset-inline-end:12px}.lgp-back{inset-inline-end:56px}
+.pv-head{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding-inline-end:90px}
+.pv-head h3{margin:0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.pv-ic{font-size:28px}.pv-k{font-size:11px;color:var(--muted);font-weight:700}
+.pv-flags{margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px}
+.pv-flags .flag-chip{margin:0}
+.flag-chip.data{background:var(--warn-light);color:var(--warn)}
+.pv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:8px 0 4px}
+.pv-grid>div{min-width:0}
+.pv-grid dt{font-size:11px;color:var(--muted);font-weight:600}
+.pv-grid dd{margin:1px 0 0;font-size:13px;overflow-wrap:anywhere}
+.pv-sec{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;font-size:13px}
+.pv-sec>div{margin-bottom:3px}
+.pv-h{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.pv-dates{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.pv-notes,.pv-nb{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
+.pv-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.pv-tbl th,.pv-tbl td{padding:5px 6px;border-bottom:1px solid var(--border);text-align:start;vertical-align:top}
+.pv-own{border:1px dashed var(--primary);border-radius:14px;padding:10px 12px;margin-top:14px;background:color-mix(in srgb,var(--primary) 5%,transparent)}
+.pv-warn{background:var(--warn-light);color:var(--warn);border-radius:10px;padding:7px 10px;font-size:12px;margin-bottom:8px}
+.pv-n{border-bottom:1px solid var(--border);padding:6px 0;font-size:12.5px}
+.pv-n:last-child{border:0}
+.pv-del{border:0;background:transparent;cursor:pointer;margin-inline-start:auto}
+.pv-add{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+.pv-add textarea{flex:1;border:1px solid var(--border);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;background:var(--surface);color:var(--text)}
+.pv-actions{margin-top:16px;gap:8px;flex-wrap:wrap}
+.pv-teams{display:flex;flex-wrap:wrap;gap:6px}
+.pv-team.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.muted{color:var(--muted)}
+@media(max-width:560px){.pv-grid{grid-template-columns:1fr}.lgp{padding:18px 14px 14px;max-height:94vh}.pv-head{padding-inline-end:70px}}
+
 </style>
 </head>
 <body>
@@ -4505,19 +4568,19 @@ function statusStage(txt){
   function radarHtml(M){
     const rows=M.sea.slice().sort((a,b)=>(a.etaDays==null)-(b.etaDays==null)||a.etaDays-b.etaDays).slice(0,8);
     return `<div class="radar"><h4>🛰️ ${T('رادار الوصول','Arrivals radar')} <small>${T('الأقرب أولاً','soonest first')}</small></h4>`+
-      (rows.length?rows.map(x=>`<div class="radar-row" style="--c:${x.late?'var(--st-late)':x.near?'var(--st-near)':'var(--st-sea)'}">${dayBadge(x)}<div style="flex:1;min-width:140px">${contChips(x.s)}<div class="muted">${esc(shipSupplierNames(x.s).join('، ')||'—')} · ETA ${fmtDate(x.s.eta_date)}</div></div></div>`).join(''):`<div class="empty-note">${T('لا شحنات في البحر الآن','No shipments at sea right now')}</div>`)+`</div>`;
+      (rows.length?rows.map(x=>`<div class="radar-row pv" data-pv="shipment" data-id="${x.s.id}" role="button" tabindex="0" title="${T('اضغط للمعاينة السريعة','Click for quick preview')}" style="--c:${x.late?'var(--st-late)':x.near?'var(--st-near)':'var(--st-sea)'}">${dayBadge(x)}<div style="flex:1;min-width:140px">${contChips(x.s)}<div class="muted">${esc(shipSupplierNames(x.s).join('، ')||'—')} · ETA ${fmtDate(x.s.eta_date)}</div></div></div>`).join(''):`<div class="empty-note">${T('لا شحنات في البحر الآن','No shipments at sea right now')}</div>`)+`</div>`;
   }
   function checkHtml(M){
     const rows=M.flagged.slice(0,8);
     return `<div class="radar"><h4>🔎 ${T('تحتاج مراجعة','Needs check')} <small>${M.flagged.length}</small></h4>`+
-      (rows.length?rows.map(x=>`<div class="radar-row"><div style="flex:1;min-width:140px">${chip(x)} ${contChips(x.s)}<div style="margin-top:3px">${x.flags.filter(isOp).map(f=>`<span class="flag-chip">${T(f.ar,f.en)}</span>`).join(' ')}</div></div></div>`).join(''):`<div class="empty-note">✅ ${T('لا توجد شحنات تحتاج مراجعة','Nothing needs checking')}</div>`)+`</div>`;
+      (rows.length?rows.map(x=>`<div class="radar-row pv" data-pv="shipment" data-id="${x.s.id}" role="button" tabindex="0" title="${T('اضغط للمعاينة السريعة','Click for quick preview')}"><div style="flex:1;min-width:140px">${chip(x)} ${contChips(x.s)}<div style="margin-top:3px">${x.flags.filter(isOp).map(f=>`<span class="flag-chip">${T(f.ar,f.en)}</span>`).join(' ')}</div></div></div>`).join(''):`<div class="empty-note">✅ ${T('لا توجد شحنات تحتاج مراجعة','Nothing needs checking')}</div>`)+`</div>`;
   }
   function seaBoxHtml(M){
     const rows=M.sea.slice().sort((a,b)=>(a.etaDays==null)-(b.etaDays==null)||a.etaDays-b.etaDays);
     const lane=`<div class="sea-lane"><span class="port a">${T('المنشأ','Origin')}</span><span class="port b">${T('ميناء الوصول','Destination port')}</span>`+
       rows.slice(0,6).map((x,i)=>`<div class="ship" style="inset-inline-start:${Math.round(8+x.progress*84)}%;top:${16+(i%3)*8}px" title="${esc(shipLabel(x.s))}">🚢</div>`).join('')+`</div>`;
     return `<div class="sea-box"><h4>🌊 ${T('حاويات على سفن في البحر','Containers on ships at sea')} <small>${M.sea.length} ${T('شحنة','shipment(s)')} · ${M.contSea} ${T('حاوية','container(s)')}</small></h4>${lane}`+
-      (rows.length?rows.map(x=>`<div class="sea-row"><div style="min-width:130px">${contChips(x.s)}</div><div class="bar" title="${Math.round(x.progress*100)}%"><i data-w="${Math.round(x.progress*100)}"></i></div><div class="muted" style="min-width:92px">${esc(x.s.shipping_line||'—')} · ${x.etaDays==null?'ETA ?':x.late?T(`متأخرة ${-x.etaDays}ي`,`${-x.etaDays}d late`):T(`بعد ${x.etaDays}ي`,`in ${x.etaDays}d`)}${x.indicative?' *':''}</div></div>`).join('')+(rows.some(x=>x.indicative)?`<div class="wh-note">* ${T('بدون ETA — موضع السفينة تقريبي','No ETA — ship position is indicative')}</div>`:''):`<div class="empty-note">${T('لا توجد شحنات في البحر الآن','No shipments at sea right now')}</div>`)+`</div>`;
+      (rows.length?rows.map(x=>`<div class="sea-row pv" data-pv="shipment" data-id="${x.s.id}" role="button" tabindex="0"><div style="min-width:130px">${contChips(x.s)}</div><div class="bar" title="${Math.round(x.progress*100)}%"><i data-w="${Math.round(x.progress*100)}"></i></div><div class="muted" style="min-width:92px">${esc(x.s.shipping_line||'—')} · ${x.etaDays==null?'ETA ?':x.late?T(`متأخرة ${-x.etaDays}ي`,`${-x.etaDays}d late`):T(`بعد ${x.etaDays}ي`,`in ${x.etaDays}d`)}${x.indicative?' *':''}</div></div>`).join('')+(rows.some(x=>x.indicative)?`<div class="wh-note">* ${T('بدون ETA — موضع السفينة تقريبي','No ETA — ship position is indicative')}</div>`:''):`<div class="empty-note">${T('لا توجد شحنات في البحر الآن','No shipments at sea right now')}</div>`)+`</div>`;
   }
   function whBoxHtml(M){
     return `<div class="wh-box"><h4>🏬 ${T('المستودع — Load In / Out','Warehouse — Load In / Out')} <small>${T('تحميل/تفريغ','in-load / out-load')}</small></h4>
@@ -4681,7 +4744,7 @@ function statusStage(txt){
         <p class="muted" style="margin-bottom:8px">${T('الاستلام يُقرأ تلقائيًا من شحنات الأمر واستلام المستودع. الأمر المُستلم أو المؤرشف لا يتحوّل أحمر ولا يزيد عمره. الأمر المفتوح يُقاس بموعد الاحتياج (need-by) إن وُجد، وإلا > 60 يوم.','Receipt is read automatically from the order’s shipments and warehouse receipts. A received or archived order never turns red and its age stops growing. Open orders are measured against the need-by date when set, otherwise > 60 days.')}</p>
         <div style="overflow:auto;max-height:60vh"><table class="rt">
           <thead><tr><th>${T('رقم الأمر','PO #')}</th><th>${T('المورد','Supplier')}</th><th>${T('النوع','Type')}</th><th>${T('تاريخ الطلب','Order date')}</th><th>${T('الاحتياج','Need by')}</th><th>${T('تاريخ الاستلام','Received')}</th><th>${T('الحالة','Status')}</th><th>${T('المدة (يوم)','Days')}</th><th>${T('التصنيف','Class')}</th>${canAct?'<th></th>':''}</tr></thead>
-          <tbody>${rows.map(r=>`<tr>
+          <tbody>${rows.map(r=>`<tr class="pv" data-pv="order" data-id="${r.o.id}">
             <td data-label="${T('رقم الأمر','PO #')}">${esc(r.o.po_number||'—')}</td><td data-label="${T('المورد','Supplier')}">${esc(supplierName(r.o.supplier_id))}</td><td data-label="${T('النوع','Type')}">${esc(r.o.order_type||'—')}</td>
             <td data-label="${T('تاريخ الطلب','Order date')}">${fmtDate(r.o.order_date)}</td><td data-label="${T('الاحتياج','Need by')}">${r.needBy?fmtDate(r.needBy):'—'}</td><td data-label="${T('تاريخ الاستلام','Received')}">${r.rcvDate?fmtDate(r.rcvDate):'—'}</td>
             <td data-label="${T('الحالة','Status')}">${esc(r.o.status)}${r.v.src==='ship'&&!r.closed?` <span class="muted">(${r.v.rcv}/${r.v.ships.length} ${T('شحنات مُستلمة','received')})</span>`:''}</td>
@@ -4784,7 +4847,326 @@ function statusStage(txt){
       if(window.V2.lang==='en'&&typeof chartInstances==='object'){ Object.values(chartInstances).forEach(c=>{ try{ if(c.data&&c.data.labels) c.data.labels=c.data.labels.map(v2Tr); (c.data.datasets||[]).forEach(d=>{ if(d.label) d.label=v2Tr(d.label); }); c.update('none'); }catch(e){} }); }
     }catch(e){ console.error('[v2 enhance]',e); }
   };
-  window.__lgDerive=derive; window.__lgMetrics=metrics;
+  window.__lgDerive=derive; window.__lgMetrics=metrics; window.__lgPoView=poView; window.__lgStage=k=>ST[k]?{ar:ST[k].ar,en:ST[k].en,c:ST[k].c}:null; window.__lgIsOp=isOp;
+})();
+</script>
+<script>/* ===== v2 ACTIONS: searchable pickers (receiving form), quick-preview popups, notices/e-mail drafts, owner-only notes =====
+   - Nothing here writes to the business data. The only thing that can be stored is the owner's own notes/notice log
+     (table erp_owner_notes if it exists, otherwise this browser's localStorage) — see migration_proposal.sql.
+   - E-mails are NOT sent by the system: a draft opens in the owner's mail program (mailto:) or is copied. */
+(function(){
+  const T=(a,e)=>window.__T(a,e);
+  const esc=v=>escHtml(v);
+  const isOwner=()=>{ try{ return !!(currentProfile&&currentProfile.role==='owner'); }catch(e){ return false; } };
+  const DAY=864e5;
+  const dd=s=>{ if(!s) return null; const t=/^\d{4}-\d{2}-\d{2}$/.test(s)?new Date(s+'T00:00:00'):new Date(s); return isNaN(t)?null:t; };
+  const todayD=()=>{ const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
+  const dayDiff=(a,b)=>(a&&b)?Math.round((b-a)/DAY):null;
+  const fd=d=>d?fmtDate(d):'—';
+  const LS={ get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+  const KIND_LABEL={shipment:['شحنة','Shipment'],order:['أمر شراء','Purchase order'],payment:['دفعة','Payment'],receipt:['استلام مستودع','Warehouse receipt']};
+  const KIND_ICON={shipment:'🚢',order:'📄',payment:'💳',receipt:'📥'};
+
+  // =====================================================================
+  // 1) SEARCHABLE PICKER — replaces the native <select> whose long option text was cut off (warehouse receiving form)
+  // =====================================================================
+  function rich(text){
+    const t=String(text||'');
+    let i=t.indexOf(' — أوامر: ');
+    if(i>=0) return `<span class="pk-main">${esc(t.slice(0,i))}</span><span class="pk-sub">${T('أوامر','Orders')}: ${esc(t.slice(i+10))}</span>`;
+    i=t.indexOf(' — ');
+    if(i>=0) return `<span class="pk-main">${esc(t.slice(0,i))}</span><span class="pk-sub">${esc(t.slice(i+3))}</span>`;
+    return `<span class="pk-main">${esc(t)}</span>`;
+  }
+  const norm=s=>String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
+  function makePicker(sel,placeholder){
+    if(!sel||sel.dataset.pk) return; sel.dataset.pk='1'; sel.style.display='none';
+    const wrap=document.createElement('div'); wrap.className='pk';
+    const btn=document.createElement('button'); btn.type='button'; btn.className='pk-btn'; btn.disabled=sel.disabled;
+    const panel=document.createElement('div'); panel.className='pk-panel'; panel.hidden=true;
+    sel.after(wrap); wrap.append(btn,panel);
+    const label=()=>{ const o=sel.selectedOptions&&sel.selectedOptions[0]; btn.innerHTML=(o&&o.value)?rich(o.text):`<span class="pk-ph">${esc(placeholder||(o?o.text:'—'))}</span>`; btn.insertAdjacentHTML('beforeend','<span class="pk-caret">▾</span>'); };
+    function build(q){
+      const nq=norm(q); let html='', n=0;
+      const item=o=>{ if(!o.value) return ''; if(nq&&!norm(o.text).includes(nq)) return ''; n++; return `<button type="button" class="pk-item${o.value===sel.value?' on':''}" data-v="${esc(o.value)}">${rich(o.text)}</button>`; };
+      [...sel.children].forEach(c=>{
+        if(c.tagName==='OPTGROUP'){ const inner=[...c.children].map(item).join(''); if(inner) html+=`<div class="pk-grp">${esc(c.label)}</div>`+inner; }
+        else html+=item(c);
+      });
+      const clear=(sel.querySelector('option[value=""]')&&sel.value&&sel.id==='wh-shipment_id')?`<button type="button" class="pk-item pk-clear" data-v="">✕ ${T('بدون شحنة','No shipment')}</button>`:'';
+      return clear+(html||`<div class="pk-empty">${T('لا نتائج','No results')}</div>`);
+    }
+    function open(){
+      panel.hidden=false; panel.innerHTML=`<input type="search" class="pk-q" placeholder="${T('ابحث برقم الحاوية أو الأمر أو المورد…','Search container, order or supplier…')}" aria-label="search"><div class="pk-list">${build('')}</div>`;
+      const q=panel.querySelector('.pk-q'), list=panel.querySelector('.pk-list');
+      q.oninput=()=>{ list.innerHTML=build(q.value); }; q.focus();
+      list.onclick=e=>{ const b=e.target.closest('.pk-item'); if(!b) return; sel.value=b.dataset.v; sel.dispatchEvent(new Event('change',{bubbles:true})); close(); setTimeout(label,0); };
+    }
+    function close(){ panel.hidden=true; panel.innerHTML=''; }
+    btn.onclick=()=>panel.hidden?open():close();
+    wrap.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!panel.hidden){ e.stopPropagation(); close(); btn.focus(); } });
+    sel.addEventListener('change',()=>setTimeout(label,0)); label();
+  }
+  function enhanceReceiptModal(){
+    const m=document.querySelector('#modal-root .modal'); if(!m) return;
+    makePicker(m.querySelector('#wh-shipment_id'),T('اختر شحنة (اختياري)','Choose a shipment (optional)'));
+    makePicker(m.querySelector('#wh-addpo'),T('＋ أضف أمر شراء…','＋ Add a purchase order…'));
+  }
+
+  // =====================================================================
+  // 2) OWNER NOTES + NOTICE LOG (private to the owner)
+  // =====================================================================
+  const Notes={ mode:null, list:[], loading:null,
+    async init(){
+      if(!isOwner()) return; if(this.mode) return; if(this.loading) return this.loading;
+      this.loading=(async()=>{
+        try{ const {data,error}=await sb.from('erp_owner_notes').select('*').order('created_at',{ascending:false}); if(error) throw error; this.mode='db'; this.list=data||[]; }
+        catch(e){ this.mode='local'; try{ this.list=JSON.parse(LS.get('ezz_owner_notes_v1','[]')); }catch(_e){ this.list=[]; } }
+      })(); await this.loading; this.loading=null;
+    },
+    for(kind,id){ return this.list.filter(n=>n.entity_type===kind&&n.entity_id===id); },
+    async add(n){
+      const row={ entity_type:n.entity_type, entity_id:n.entity_id, note_type:n.note_type||'note', subject:n.subject||null, body:n.body||null, recipients:n.recipients||null };
+      if(this.mode==='db'){
+        const {data,error}=await sb.from('erp_owner_notes').insert(row).select().single(); if(error) throw error; this.list.unshift(data); return data;
+      }
+      const r=Object.assign({id:'L'+Date.now()+Math.random().toString(36).slice(2,6),created_at:new Date().toISOString()},row);
+      this.list.unshift(r); LS.set('ezz_owner_notes_v1',JSON.stringify(this.list)); return r;
+    },
+    async del(id){
+      if(this.mode==='db'){ const {error}=await sb.from('erp_owner_notes').delete().eq('id',id); if(error) throw error; }
+      this.list=this.list.filter(n=>n.id!==id); if(this.mode==='local') LS.set('ezz_owner_notes_v1',JSON.stringify(this.list));
+    }
+  };
+
+  // =====================================================================
+  // 3) RECORD FACTS — one place that describes a record for the preview and for the notice text
+  // =====================================================================
+  const recOf=(kind,id)=>({shipment:cache.shipments,order:cache.orders,payment:cache.payments,receipt:cache.warehouseReceipts}[kind]||[]).find(x=>x.id===id);
+  const link=(kind,id,text)=>`<a href="#" class="pv-link" data-pv="${kind}" data-id="${id}">${esc(text)}</a>`;
+  const badge=(cls,txt)=>`<span class="badge ${cls}">${esc(txt)}</span>`;
+  const stageChip=k=>{ const s=window.__lgStage(k); return s?`<span class="stage-chip" style="--c:${s.c}">${esc(T(s.ar,s.en))}</span>`:''; };
+
+  function shipFacts(s){
+    const d=window.__lgDerive(s), pos=shipPoIds(s).map(id=>cache.orders.find(o=>o.id===id)).filter(Boolean);
+    const rcs=cache.warehouseReceipts.filter(r=>r.shipment_id===s.id);
+    const conts=shipContainerList(s), items=shipItems(s.id);
+    const flags=d.flags.map(f=>({text:T(f.ar,f.en),op:window.__lgIsOp(f)}));
+    const ms=SHIP_MILESTONES.filter(([k])=>s[k]).map(([k,l])=>[l,fd(s[k])]);
+    const rows=[
+      [T('الحاويات','Containers'),conts.length?conts.map(c=>`<span class="cont-chip">${esc(c)}</span>`).join(' '):`<span class="muted">${T('بدون رقم حاوية','No container no.')}</span>`],
+      [T('المرحلة','Stage'),stageChip(d.key)+(d.late?` ${badge('bad',T(`متأخرة ${-d.etaDays} يوم عن ETA`,`${-d.etaDays}d past ETA`))}`:d.near?` ${badge('warn',T(`تصل بعد ${d.etaDays} يوم`,`arrives in ${d.etaDays}d`))}`:'')],
+      [T('الحالة (نص)','Status text'),esc(s.status||'—')],
+      [T('شركة الشحن','Carrier'),esc(s.shipping_line||'—')],
+      [T('البوليصة / التتبع','B/L / tracking'),esc(s.tracking_url||'—')],
+      [T('الموردون','Suppliers'),esc(shipSupplierNames(s).join('، ')||'—')],
+      [T('الكمية الإجمالية','Total qty'),fmtNum(shipTotalQty(s))],
+    ];
+    const sections=[];
+    sections.push({title:T('الأوامر في الشحنة','Orders in this shipment'),html:pos.length?pos.map(o=>`<div>${link('order',o.id,o.po_number||T('(بلا رقم)','(no number)'))} <span class="muted">— ${esc(supplierName(o.supplier_id))}</span></div>`).join(''):`<span class="muted">${T('لا أوامر مرتبطة','No linked orders')}</span>`});
+    if(ms.length) sections.push({title:T('التواريخ','Dates'),html:`<div class="pv-dates">${ms.map(([l,v])=>`<span><b>${esc(l)}</b> ${v}</span>`).join('')}</div>`});
+    if(items.length) sections.push({title:T('الأصناف','Items'),html:`<div class="pv-items">${items.slice(0,12).map(i=>`<div>${esc(i.item_name||'—')} <span class="muted">× ${fmtNum(i.quantity)}</span></div>`).join('')}${items.length>12?`<div class="muted">+${items.length-12}</div>`:''}</div>`});
+    sections.push({title:T('استلام المستودع','Warehouse receipts'),html:rcs.length?rcs.map(r=>`<div>${link('receipt',r.id,fd(r.received_date))} ${badge(r.status==='مستلم بالكامل'?'ok':r.status==='به فروقات'?'bad':'warn',r.status||'—')} <span class="muted">${esc(r.warehouse_location||'')}</span></div>`).join(''):`<span class="muted">${T('لا يوجد استلام مسجّل','No receipt recorded')}</span>`});
+    if(s.notes) sections.push({title:T('ملاحظات','Notes'),html:`<div class="pv-notes">${esc(s.notes)}</div>`});
+    const title=T('شحنة ','Shipment ')+(conts[0]||T('بدون حاوية','no container'))+(conts.length>1?` +${conts.length-1}`:'');
+    const op=flags.filter(f=>f.op);
+    const summary=[
+      `${T('الحاويات','Containers')}: ${conts.join(' / ')||'—'}`, `${T('الموردون','Suppliers')}: ${shipSupplierNames(s).join('، ')||'—'}`,
+      `${T('الأوامر','Orders')}: ${pos.map(o=>o.po_number||'—').join('، ')||'—'}`, `${T('المرحلة','Stage')}: ${T(window.__lgStage(d.key).ar,window.__lgStage(d.key).en)}`,
+      `ETA: ${s.eta_date?fmtDate(s.eta_date):'—'}`+(d.late?` (${T(`متأخرة ${-d.etaDays} يوم`,`${-d.etaDays}d late`)})`:''),
+      ...(flags.length?[`${T('ملاحظات النظام','System flags')}: ${flags.map(f=>f.text).join('؛ ')}`]:[])];
+    const seed=d.key==='sea'&&d.late?'ship_late':(d.flags.some(f=>f.k==='wh'||f.k==='rcpartial')?'ship_wh':(op.length?'ship_check':'generic'));
+    return {kind:'shipment',id:s.id,title,icon:'🚢',rows,sections,flags,summary,seed,team:seed==='ship_wh'?'warehouse':'procurement',ctx:{late:d.late?-d.etaDays:0}};
+  }
+  function orderFacts(o){
+    const v=window.__lgPoView(o), ships=cache.shipments.filter(x=>shipPoIds(x).includes(o.id));
+    const pays=cache.payments.filter(p=>p.po_id===o.id);
+    const rcIds=new Set(cache.warehouseReceipts.filter(r=>receiptPoIds(r).includes(o.id)).map(r=>r.id));
+    const rcs=cache.warehouseReceipts.filter(r=>rcIds.has(r.id));
+    const flags=v.flags.map(f=>({text:T(f.ar,f.en),op:true}));
+    const rows=[
+      [T('المورد','Supplier'),esc(supplierName(o.supplier_id))],[T('النوع','Type'),esc(o.order_type||'—')],
+      [T('المرحلة','Stage'),v.cancelled?badge('bad',T('ملغى','Cancelled')):(v.archived?badge('info',T('مؤرشف','Archived')):stageChip(v.key))],
+      [T('حالة الأمر (يدوية)','Order status (manual)'),esc(o.status||'—')],[T('تاريخ الطلب','Order date'),fd(o.order_date)],[T('الاحتياج','Need by'),fd(o.need_by_date)],
+      [T('الإجمالي','Total'),o.total_sar!=null?`${fmtNum(o.total_sar)} SAR`:'—']];
+    const sections=[
+      {title:T('الشحنات','Shipments'),html:ships.length?ships.map(s=>{ const d=window.__lgDerive(s); return `<div>${link('shipment',s.id,shipLabel(s))} ${stageChip(d.key)}${d.late?' '+badge('bad',T(`+${-d.etaDays}ي`,`+${-d.etaDays}d`)):''}</div>`; }).join(''):`<span class="muted">${T('لا شحنات','No shipments')}</span>`},
+      {title:T('الدفعات','Payments'),html:pays.length?pays.map(p=>{ const od=p.status!=='مُحوَّلة'&&p.due_date&&dayDiff(dd(p.due_date),todayD())>0; return `<div>${link('payment',p.id,`#${p.payment_seq||''} ${fmtNum(p.amount)} ${p.currency||''}`)} <span class="muted">${T('استحقاق','due')} ${fd(p.due_date)}</span> ${badge(p.status==='مُحوَّلة'?'ok':od?'bad':'info',p.status||'—')}</div>`; }).join(''):`<span class="muted">${T('لا دفعات','No payments')}</span>`},
+      {title:T('استلام المستودع','Warehouse receipts'),html:rcs.length?rcs.map(r=>`<div>${link('receipt',r.id,fd(r.received_date))} ${badge(r.status==='مستلم بالكامل'?'ok':r.status==='به فروقات'?'bad':'warn',r.status||'—')}</div>`).join(''):`<span class="muted">${T('لا استلام','No receipt')}</span>`}];
+    if(o.notes) sections.push({title:T('ملاحظات','Notes'),html:`<div class="pv-notes">${esc(o.notes)}</div>`});
+    const title=T('أمر شراء ','PO ')+(o.po_number||T('(بلا رقم)','(no number)'));
+    const summary=[`${T('الأمر','PO')}: ${o.po_number||'—'}`,`${T('المورد','Supplier')}: ${supplierName(o.supplier_id)}`,`${T('حالة الأمر','Status')}: ${o.status||'—'}`,`${T('الاحتياج','Need by')}: ${o.need_by_date?fmtDate(o.need_by_date):'—'}`,`${T('الشحنات','Shipments')}: ${ships.length}`,...(flags.length?[`${T('ملاحظات النظام','System flags')}: ${flags.map(f=>f.text).join('؛ ')}`]:[])];
+    return {kind:'order',id:o.id,title,icon:'📄',rows,sections,flags,summary,seed:'order_check',team:'procurement',ctx:{}};
+  }
+  function payFacts(p){
+    const o=cache.orders.find(x=>x.id===p.po_id), done=p.status==='مُحوَّلة';
+    const od=!done&&p.due_date?dayDiff(dd(p.due_date),todayD()):null, late=od!=null&&od>0;
+    const flags=late?[{text:T(`متأخرة ${od} يوم عن الاستحقاق`,`${od}d overdue`),op:true}]:[];
+    const sup=supplierName(p.supplier_id||(o&&o.supplier_id));
+    const rows=[[T('المبلغ','Amount'),`<b>${fmtNum(p.amount)} ${esc(p.currency||'')}</b>`],[T('الاستحقاق','Due'),fd(p.due_date)+(late?' '+badge('bad',T(`متأخرة ${od} ي`,`${od}d late`)):'')],[T('الحالة','Status'),badge(done?'ok':late?'bad':'info',p.status||'—')],
+      [T('الأمر','Order'),o?link('order',o.id,o.po_number||'—'):'—'],[T('المورد','Supplier'),esc(sup)],[T('البند','Item'),esc(p.item_name||'—')],[T('الفئة','Category'),esc(p.category||'—')],
+      [T('تاريخ التحويل','Transferred'),fd(p.transferred_date)],[T('المرجع','Reference'),esc(p.reference||'—')]];
+    const sections=p.notes?[{title:T('ملاحظات','Notes'),html:`<div class="pv-notes">${esc(p.notes)}</div>`}]:[];
+    const title=T('دفعة ','Payment ')+(o?o.po_number||'':'')+(p.payment_seq?` #${p.payment_seq}`:'');
+    const summary=[`${T('الأمر','PO')}: ${o?o.po_number||'—':'—'}`,`${T('المورد','Supplier')}: ${sup}`,`${T('المبلغ','Amount')}: ${fmtNum(p.amount)} ${p.currency||''}`,`${T('الاستحقاق','Due')}: ${p.due_date?fmtDate(p.due_date):'—'}`,`${T('الحالة','Status')}: ${p.status||'—'}`,...(p.reference?[`${T('المرجع','Reference')}: ${p.reference}`]:[])];
+    return {kind:'payment',id:p.id,title,icon:'💳',rows,sections,flags,summary,seed:late?'pay_late':'pay_status',team:'finance',ctx:{days:od||0}};
+  }
+  function receiptFacts(r){
+    const s=cache.shipments.find(x=>x.id===r.shipment_id), pos=receiptPoIds(r).map(id=>cache.orders.find(o=>o.id===id)).filter(Boolean);
+    const lines=receiptLinesFor(r.id);
+    const diffs=lines.filter(l=>l.ordered_quantity!=null&&Number(l.received_quantity)!==Number(l.ordered_quantity));
+    const flags=[]; if(r.status==='مستلم جزئياً') flags.push({text:T('استلام جزئي — بانتظار الباقي','Partial receipt — remainder pending'),op:true}); if(r.status==='به فروقات'||diffs.length) flags.push({text:T(`فروقات في ${diffs.length} صنف`,`Differences in ${diffs.length} item(s)`),op:true}); if(r.condition_status&&r.condition_status!=='سليمة بالكامل') flags.push({text:T('حالة البضاعة: ','Condition: ')+r.condition_status,op:true});
+    const rows=[[T('تاريخ الاستلام','Received'),fd(r.received_date)],[T('الحالة','Status'),badge(r.status==='مستلم بالكامل'?'ok':r.status==='به فروقات'?'bad':'warn',r.status||'—')],[T('حالة البضاعة','Condition'),esc(r.condition_status||'—')],
+      [T('الموقع','Location'),esc(r.warehouse_location||'—')],[T('استلم بواسطة','Received by'),esc(r.received_by_name||'—')],[T('الشحنة','Shipment'),s?link('shipment',s.id,shipLabel(s)):'—'],
+      [T('الأوامر','Orders'),pos.length?pos.map(o=>link('order',o.id,o.po_number||'—')).join('، '):'—']];
+    const sections=[{title:T('الأصناف المستلمة','Received items'),html:lines.length?`<table class="pv-tbl"><thead><tr><th>${T('الصنف','Item')}</th><th>${T('المطلوب','Ordered')}</th><th>${T('المستلم','Received')}</th><th>${T('الفرق','Diff')}</th></tr></thead><tbody>${lines.map(l=>{ const e=l.ordered_quantity!=null?Number(l.ordered_quantity):null,d=e==null?null:Number(l.received_quantity)-e; return `<tr><td>${esc(l.item_name)}${l.discrepancy_notes?`<div class="muted">${esc(l.discrepancy_notes)}</div>`:''}</td><td>${e==null?'—':fmtNum(e)}</td><td>${fmtNum(l.received_quantity)}</td><td>${d==null?'—':d===0?badge('ok','✓'):badge(d<0?'bad':'warn',(d>0?'+':'')+fmtNum(d))}</td></tr>`; }).join('')}</tbody></table>`:`<span class="muted">${T('لا بنود','No lines')}</span>`}];
+    if(r.notes) sections.push({title:T('ملاحظات','Notes'),html:`<div class="pv-notes">${esc(r.notes)}</div>`});
+    const title=T('استلام مستودع ','Warehouse receipt ')+fd(r.received_date);
+    const summary=[`${T('الاستلام','Receipt')}: ${r.received_date?fmtDate(r.received_date):'—'} — ${r.status||'—'}`,`${T('الأوامر','Orders')}: ${pos.map(o=>o.po_number||'—').join('، ')||'—'}`,`${T('الشحنة','Shipment')}: ${s?shipLabel(s):'—'}`,
+      ...diffs.slice(0,8).map(l=>`• ${l.item_name}: ${T('المطلوب','ordered')} ${fmtNum(l.ordered_quantity)} / ${T('المستلم','received')} ${fmtNum(l.received_quantity)}`),...(diffs.length>8?[`… +${diffs.length-8}`]:[])];
+    return {kind:'receipt',id:r.id,title,icon:'📥',rows,sections,flags,summary,seed:'rcv_diff',team:'procurement',ctx:{n:diffs.length}};
+  }
+  function factsOf(kind,id){ const r=recOf(kind,id); if(!r) return null; return ({shipment:shipFacts,order:orderFacts,payment:payFacts,receipt:receiptFacts})[kind](r); }
+
+  // =====================================================================
+  // 4) POPUP ENGINE (own layer above the app's modal, so an open edit form is never lost)
+  // =====================================================================
+  let stack=[];
+  const popRoot=()=>{ let r=document.getElementById('lgp-root'); if(!r){ r=document.createElement('div'); r.id='lgp-root'; document.body.appendChild(r); } return r; };
+  function closeAll(){ stack=[]; const r=document.getElementById('lgp-root'); if(r) r.innerHTML=''; document.removeEventListener('keydown',onKey,true); }
+  function onKey(e){ if(e.key==='Escape'){ if(document.querySelector('#lgp-root .pk-panel:not([hidden])')) return; e.stopPropagation(); closeAll(); } }
+  function show(view,push){
+    if(push!==false) stack.push(view);
+    const r=popRoot();
+    r.innerHTML=`<div class="lgp-overlay"><div class="lgp" role="dialog" aria-modal="true" tabindex="-1">${stack.length>1?`<button type="button" class="lgp-back" aria-label="back">↩ ${T('رجوع','Back')}</button>`:''}<button type="button" class="lgp-x" aria-label="close">✕</button>${view.html}</div></div>`;
+    const ov=r.querySelector('.lgp-overlay'), box=r.querySelector('.lgp');
+    ov.addEventListener('mousedown',e=>{ if(e.target===ov) closeAll(); });
+    r.querySelector('.lgp-x').onclick=closeAll;
+    const bk=r.querySelector('.lgp-back'); if(bk) bk.onclick=()=>{ stack.pop(); show(stack[stack.length-1],false); };
+    document.addEventListener('keydown',onKey,true);
+    if(view.mount) view.mount(box);
+    box.focus({preventScroll:true});
+  }
+
+  // ---------- quick preview ----------
+  async function openPreview(kind,id){
+    const f=factsOf(kind,id); if(!f){ toast(T('السجل غير موجود (حدّث الصفحة)','Record not found (refresh the page)')); return; }
+    if(isOwner()) await Notes.init();
+    show(previewView(f));
+  }
+  function notesHtml(f){
+    const list=Notes.for(f.kind,f.id);
+    return `<div class="pv-own"><div class="pv-h">🔒 ${T('ملاحظاتي وتنويهاتي (لي أنا فقط)','My notes & notices (only me)')}</div>
+      ${Notes.mode==='local'?`<div class="pv-warn">${T('الحفظ حاليًا على هذا المتصفح فقط — يُفعَّل الحفظ على الخادم بعد اعتماد الجدول.','Currently saved on this browser only — server storage turns on once the table is approved.')}</div>`:''}
+      <div class="pv-nlist">${list.length?list.map(n=>`<div class="pv-n ${n.note_type}" data-nid="${esc(n.id)}"><div class="pv-nh">${n.note_type==='notice'?'📣':'📝'} <b>${esc(n.subject||(n.note_type==='notice'?T('تنويه','Notice'):T('ملاحظة','Note')))}</b>${n.recipients?` <span class="muted">→ ${esc(n.recipients)}</span>`:''} <span class="muted">· ${new Date(n.created_at).toLocaleString()}</span> <button type="button" class="pv-del" title="${T('حذف','Delete')}">🗑</button></div>${n.body?`<div class="pv-nb">${esc(n.body)}</div>`:''}</div>`).join(''):`<div class="muted">${T('لا ملاحظات بعد','No notes yet')}</div>`}</div>
+      <div class="pv-add"><textarea id="pv-note" rows="2" placeholder="${T('اكتب ملاحظة خاصة بهذا السجل…','Write a private note about this record…')}"></textarea><button type="button" class="btn small" id="pv-save">${T('حفظ ملاحظة','Save note')}</button></div></div>`;
+  }
+  function previewView(f){
+    const html=`<div class="pv-head"><span class="pv-ic">${f.icon}</span><div><div class="pv-k">${esc(T(...KIND_LABEL[f.kind]))}</div><h3>${esc(f.title)}</h3></div></div>
+      ${f.flags.length?`<div class="pv-flags">${f.flags.map(x=>`<span class="flag-chip${x.op?'':' data'}">${esc(x.text)}</span>`).join(' ')}</div>`:''}
+      <dl class="pv-grid">${f.rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      ${f.sections.map(s=>`<div class="pv-sec"><div class="pv-h">${esc(s.title)}</div>${s.html}</div>`).join('')}
+      ${isOwner()?notesHtml(f):''}
+      <div class="row pv-actions"><button type="button" class="btn primary" id="pv-open">${T('فتح السجل كاملاً','Open full record')}</button>${isOwner()?`<button type="button" class="btn" id="pv-notify">📣 ${T('تنويه / إيميل','Notice / e-mail')}</button>`:''}<button type="button" class="btn" id="pv-close">${T('إغلاق','Close')}</button></div>`;
+    return {html,mount:box=>{
+      box.querySelector('#pv-close').onclick=closeAll;
+      box.querySelector('#pv-open').onclick=()=>{ const r=recOf(f.kind,f.id); closeAll(); ({shipment:'openShipmentModal',order:'openOrderModal',payment:'openPaymentModal',receipt:'openWarehouseReceiptModal'}[f.kind]&&window[({shipment:'openShipmentModal',order:'openOrderModal',payment:'openPaymentModal',receipt:'openWarehouseReceiptModal'})[f.kind]](r)); };
+      const nb=box.querySelector('#pv-notify'); if(nb) nb.onclick=()=>show(composeView(f));
+      const sv=box.querySelector('#pv-save'); if(sv) sv.onclick=async()=>{
+        const t=box.querySelector('#pv-note'); const v=t.value.trim(); if(!v) return; sv.disabled=true;
+        try{ await Notes.add({entity_type:f.kind,entity_id:f.id,note_type:'note',body:v}); toast(T('تم حفظ الملاحظة ✓','Note saved ✓')); show(previewView(f),false); stack[stack.length-1]=previewView(f); }
+        catch(e){ sv.disabled=false; toast(T('تعذّر الحفظ: ','Save failed: ')+(e.message||e)); } };
+      box.querySelectorAll('.pv-del').forEach(b=>b.onclick=async()=>{ const id=b.closest('.pv-n').dataset.nid; if(!confirm(T('حذف هذه الملاحظة؟','Delete this note?'))) return; try{ await Notes.del(id); stack[stack.length-1]=previewView(f); show(stack[stack.length-1],false); }catch(e){ toast(T('تعذّر الحذف: ','Delete failed: ')+(e.message||e)); } });
+    }};
+  }
+
+  // ---------- notice / e-mail composer ----------
+  const TEAMS=[['finance',['المالية','Finance']],['procurement',['المشتريات','Procurement']],['warehouse',['المستودع','Warehouse']],['mgmt',['الإدارة','Management']],['other',['آخر','Other']]];
+  const teamLabel=k=>{ const t=TEAMS.find(x=>x[0]===k); return t?T(...t[1]):k; };
+  const SEEDS={
+    pay_late:{l:['دفعة متأخرة','Overdue payment'],t:'finance',s:c=>T(`هذه الدفعة متأخرة ${c.days} يوم عن تاريخ الاستحقاق. نرجو إفادتنا بموعد التحويل المتوقع أو سبب التأخير.`,`This payment is ${c.days} day(s) past its due date. Please tell us the expected transfer date or the reason for the delay.`)},
+    pay_status:{l:['استفسار عن دفعة','Payment inquiry'],t:'finance',s:()=>T('نرجو تأكيد حالة هذه الدفعة وتاريخ التحويل.','Please confirm the status of this payment and the transfer date.')},
+    rcv_diff:{l:['استلام ناقص / فروقات','Short receipt / differences'],t:'procurement',s:()=>T('استلام المستودع مسجّل جزئيًا أو به فروقات. نرجو مراجعة الكميات المستلمة مقابل أمر الشراء، والتواصل مع المورد، وإفادتنا بإجراء التسوية.','The warehouse receipt is partial or has differences. Please review received vs ordered quantities, contact the supplier and tell us the resolution.')},
+    ship_late:{l:['شحنة تجاوزت ETA','Shipment past ETA'],t:'procurement',s:c=>T(`الشحنة تجاوزت تاريخ الوصول المتوقع بـ ${c.late} يوم. نرجو التواصل مع المورد/شركة الشحن وتأكيد الموقف وتاريخ الوصول الجديد.`,`The shipment is ${c.late} day(s) past ETA. Please contact the supplier/carrier and confirm the status and the new arrival date.`)},
+    ship_wh:{l:['شحنة بانتظار الاستلام','Shipment awaiting receiving'],t:'warehouse',s:()=>T('الشحنة مُخلَّصة أو مستلمة جزئيًا. نرجو تأكيد موعد الاستلام الكامل وتسجيله في النظام.','The shipment is cleared or partially received. Please confirm the full receiving date and record it in the system.')},
+    ship_check:{l:['شحنة تحتاج مراجعة','Shipment needs review'],t:'procurement',s:()=>T('هذه الشحنة عليها ملاحظات في النظام (أدناه). نرجو المراجعة وتحديث البيانات.','This shipment has system flags (below). Please review and update the data.')},
+    order_check:{l:['أمر شراء للمراجعة','Order for review'],t:'procurement',s:()=>T('نرجو مراجعة هذا الأمر وإفادتنا بالموقف.','Please review this order and update us on its status.')},
+    generic:{l:['مراجعة وإفادة','Please review'],t:'procurement',s:()=>T('نرجو المراجعة والإفادة.','Please review and get back to us.')}
+  };
+  const emails=()=>{ try{ return JSON.parse(LS.get('ezz_notify_emails','{}')); }catch(e){ return {}; } };
+  function composeView(f){
+    const me=(currentProfile&&(currentProfile.full_name||currentProfile.username))||'';
+    let team=f.team, seedKey=f.seed, dirty=false;
+    const body=()=>{ const sd=SEEDS[seedKey]||SEEDS.generic;
+      return `${T('السلام عليكم','Hello')} ${teamLabel(team)},\n\n${T('بخصوص','Regarding')}: ${f.title}\n${f.summary.map(x=>x.startsWith('•')?x:'- '+x).join('\n')}\n\n${T('المطلوب','Requested')}: ${sd.s(f.ctx||{})}\n\n${T('شكرًا،','Thanks,')}\n${me}`; };
+    const subj=()=>`${(SEEDS[seedKey]||SEEDS.generic).l[V2.lang==='en'?1:0]} — ${f.title}`;
+    const html=`<div class="pv-head"><span class="pv-ic">📣</span><div><div class="pv-k">${T('تنويه / إيميل','Notice / e-mail')}</div><h3>${esc(f.title)}</h3></div></div>
+      <div class="pv-warn">${T('النظام لا يرسل بريدًا تلقائيًا: «فتح في البريد» يجهّز مسودة في برنامج بريدك لتراجعها وترسلها أنت، أو انسخ النص.','The system does not send e-mail by itself: “Open in mail” prepares a draft in your mail program for you to review and send, or copy the text.')}</div>
+      <div class="field"><label>${T('إلى فريق','To team')}</label><div class="pv-teams">${TEAMS.map(([k,l])=>`<button type="button" class="btn small pv-team${k===team?' on':''}" data-t="${k}">${esc(T(...l))}</button>`).join('')}</div></div>
+      <div class="field"><label>${T('عنوان/عناوين البريد (افصل بفاصلة)','E-mail address(es) (comma-separated)')}</label><input id="nt-to" type="text" dir="ltr" placeholder="name@company.com" value="${esc(emails()[team]||'')}"></div>
+      <div class="field"><label>${T('نوع التنويه','Notice type')}</label><select id="nt-seed">${Object.entries(SEEDS).map(([k,s])=>`<option value="${k}"${k===seedKey?' selected':''}>${esc(T(...s.l))}</option>`).join('')}</select></div>
+      <div class="field"><label>${T('الموضوع','Subject')}</label><input id="nt-subj" type="text" value="${esc(subj())}"></div>
+      <div class="field"><label>${T('النص (قابل للتعديل)','Message (editable)')}</label><textarea id="nt-body" rows="11">${esc(body())}</textarea></div>
+      <div class="row pv-actions"><button type="button" class="btn primary" id="nt-mail">✉️ ${T('فتح في البريد','Open in mail')}</button><button type="button" class="btn" id="nt-copy">📋 ${T('نسخ','Copy')}</button><button type="button" class="btn" id="nt-log">✅ ${T('سجّلت أنني أرسلته','Log as sent')}</button></div>`;
+    return {html,mount:box=>{
+      const $=s=>box.querySelector(s), to=$('#nt-to'), sj=$('#nt-subj'), bd=$('#nt-body');
+      const regen=()=>{ if(dirty&&!confirm(T('سيُستبدل النص الذي عدّلته. متابعة؟','Your edited text will be replaced. Continue?'))) return false; sj.value=subj(); bd.value=body(); dirty=false; return true; };
+      box.querySelectorAll('.pv-team').forEach(b=>b.onclick=()=>{ const prev=team; team=b.dataset.t; if(!regen()){ team=prev; return; } box.querySelectorAll('.pv-team').forEach(x=>x.classList.toggle('on',x===b)); to.value=emails()[team]||''; });
+      $('#nt-seed').onchange=e=>{ const prev=seedKey; seedKey=e.target.value; if(!regen()){ seedKey=prev; e.target.value=prev; } };
+      bd.oninput=()=>{ dirty=true; };
+      const remember=()=>{ const v=to.value.trim(); if(v){ const m=emails(); m[team]=v; LS.set('ezz_notify_emails',JSON.stringify(m)); } };
+      const copy=async()=>{ const txt=`${sj.value}\n\n${bd.value}`; try{ await navigator.clipboard.writeText(txt); return true; }catch(e){ bd.select(); try{ return document.execCommand('copy'); }catch(_e){ return false; } } };
+      $('#nt-copy').onclick=async()=>{ toast((await copy())?T('تم النسخ ✓','Copied ✓'):T('تعذّر النسخ — حدّد النص يدويًا','Could not copy — select the text manually')); };
+      $('#nt-mail').onclick=async()=>{
+        remember(); const enc=encodeURIComponent; let b=bd.value;
+        if(enc(b).length>1700){ await copy(); b=T('(النص طويل ونُسخ تلقائيًا — الصقه هنا)','(Text is long and was copied automatically — paste it here)'); toast(T('النص طويل: نُسخ تلقائيًا، الصقه في الرسالة','Long text: copied automatically, paste it into the message')); }
+        const a=document.createElement('a'); a.href=`mailto:${to.value.trim()}?subject=${enc(sj.value)}&body=${enc(b)}`; document.body.appendChild(a); a.click(); a.remove();
+      };
+      $('#nt-log').onclick=async()=>{
+        remember(); const b=$('#nt-log'); b.disabled=true;
+        try{ await Notes.add({entity_type:f.kind,entity_id:f.id,note_type:'notice',subject:sj.value,body:bd.value,recipients:to.value.trim()||teamLabel(team)}); toast(T('سُجّل التنويه ✓','Notice logged ✓')); stack.pop(); stack[stack.length-1]=previewView(f); show(stack[stack.length-1],false); }
+        catch(e){ b.disabled=false; toast(T('تعذّر التسجيل: ','Could not log: ')+(e.message||e)); } };
+    }};
+  }
+
+  // =====================================================================
+  // 5) WIRING
+  // =====================================================================
+  window.LGPreview=openPreview;
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('[data-pv]'); if(!el) return;
+    const inner=e.target.closest('button,a,input,select,textarea,label'); if(inner&&inner!==el&&!el.classList.contains('pv-link')) return;
+    e.preventDefault(); e.stopPropagation(); openPreview(el.dataset.pv,el.dataset.id);
+  },true);
+  document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.pv[data-pv][role="button"]')){ e.preventDefault(); openPreview(e.target.dataset.pv,e.target.dataset.id); } });
+
+  // preview buttons beside each row's edit button in the main lists
+  const ACT={ 'edit-ship':'shipment','edit-order':'order','edit-pay':'payment','edit-wh':'receipt' };
+  function addRowButtons(root){
+    Object.entries(ACT).forEach(([act,kind])=>root.querySelectorAll(`[data-act="${act}"]`).forEach(b=>{
+      if(b.dataset.pvAdded) return; b.dataset.pvAdded='1';
+      b.insertAdjacentHTML('afterend',` <button type="button" class="btn small pv-btn" data-pv="${kind}" data-id="${b.dataset.id}" title="${T('معاينة سريعة','Quick preview')}">👁 ${T('معاينة','Preview')}</button>`);
+    }));
+  }
+
+  // owner button inside the full-record modals + searchable pickers in the receiving form
+  const CANCEL={shipment:'#cancel-ship',order:'#cancel-order',payment:'#cancel-pay',receipt:'#cancel-wh'};
+  function wrapOpen(name,kind){
+    const f=window[name]; if(typeof f!=='function'||f.__lg) return;
+    const w=function(rec){ const r=f.apply(this,arguments);
+      try{
+        if(kind==='receipt') enhanceReceiptModal();
+        if(rec&&rec.id&&isOwner()){ const c=document.querySelector('#modal-root .modal '+CANCEL[kind]); if(c&&!c.parentNode.querySelector('.lg-own-btn')) c.insertAdjacentHTML('afterend',`<button type="button" class="btn lg-own-btn" data-pv="${kind}" data-id="${rec.id}">📝📣 ${T('ملاحظات وتنويه','Notes & notice')}</button>`); }
+      }catch(e){ console.warn('[v2 actions]',e); }
+      return r; };
+    w.__lg=1; window[name]=w;
+  }
+  wrapOpen('openShipmentModal','shipment'); wrapOpen('openOrderModal','order'); wrapOpen('openPaymentModal','payment'); wrapOpen('openWarehouseReceiptModal','receipt');
+  // the receiving form opens a new modal after saving etc.; keep pickers in sync if the modal is re-rendered
+  new MutationObserver(()=>{ if(document.querySelector('#modal-root #wh-shipment_id:not([data-pk])')) enhanceReceiptModal(); }).observe(document.getElementById('modal-root')||document.body,{childList:true,subtree:true});
+
+  const _render=window.renderActiveTab;
+  window.renderActiveTab=function(){ _render.apply(this,arguments); try{ addRowButtons(document.getElementById('tab-content')); }catch(e){ console.warn('[v2 actions rows]',e); } };
 })();
 
 /* post-load guard: if the original boot already rendered before v2 hooks were installed */
