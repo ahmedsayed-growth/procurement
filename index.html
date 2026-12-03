@@ -452,6 +452,27 @@ html[dir="rtl"] .pk-item.on{box-shadow:inset -3px 0 0 var(--primary)}
 .muted{color:var(--muted)}
 @media(max-width:560px){.pv-grid{grid-template-columns:1fr}.lgp{padding:18px 14px 14px;max-height:94vh}.pv-head{padding-inline-end:70px}}
 
+/* ===== transport mode (sea / air) ===== */
+.tr-seg{display:inline-flex;border:1px solid var(--border,#d6d9e0);border-radius:10px;overflow:hidden}
+.tr-seg button{background:transparent;border:0;padding:8px 18px;font:inherit;cursor:pointer;color:inherit}
+.tr-seg button+button{border-inline-start:1px solid var(--border,#d6d9e0)}
+.tr-seg button.on{background:var(--primary,#6a3df0);color:#fff;font-weight:700}
+.tr-seg button:disabled{opacity:.6;cursor:default}
+.tr-note{margin-top:6px}
+.tr-badge{display:inline-block;font-size:13px;line-height:1;margin-inline-end:2px}
+
+/* ===== data-quality yellow marker ===== */
+.dq-q{display:inline-flex;align-items:center;gap:2px;background:#ffe14d;color:#5a4500;border:1px solid #d6b100;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;line-height:1.5;margin-inline-end:4px}
+.dq-q i{font-style:normal;font-size:11px}
+.dq-row{background:rgba(255,225,77,.12)}
+.dq-sum{background:#ffe14d!important;color:#5a4500!important;border-color:#d6b100!important;font-weight:700}
+.dq-sum.on{outline:2px solid #5a4500}
+body.dq-only #tab-content table tbody tr:not(.dq-row){display:none}
+.dq-pop{position:absolute;z-index:1200;background:#fff9d6;color:#3d3000;border:1px solid #d6b100;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.7;box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:normal}
+.dq-live{background:#fff9d6;color:#3d3000;border:1px solid #d6b100;border-inline-start:5px solid #ffe14d;border-radius:10px;padding:8px 12px;margin:10px 0;font-size:13px}
+.dq-live ul{margin:4px 0 0;padding-inline-start:20px}
+[data-theme=dark] .dq-pop,[data-theme=dark] .dq-live,.dark .dq-pop,.dark .dq-live{background:#4a3f00;color:#fff3b0;border-color:#b89b00}
+
 </style>
 </head>
 <body>
@@ -2284,7 +2305,7 @@ function renderPayments(root){
             const po = cache.orders.find(o=>o.id===p.po_id);
             const supName = p.supplier_id ? supplierName(p.supplier_id) : (po ? supplierName(po.supplier_id) : '—');
             const isOverdue = p.due_date && p.due_date < today && p.status!=='مُحوَّلة';
-            return `<tr style="${isOverdue?'background:var(--danger-light)':''}">
+            return `<tr class="pv" data-pv="payment" data-id="${p.id}" style="${isOverdue?'background:var(--danger-light)':''}">
               ${bulkTdHtml('payments', p.id)}<td>${po?po.po_number||'—':'—'}</td>
               <td>${supName}</td>
               <td>${p.item_name||'—'}</td>
@@ -2295,7 +2316,7 @@ function renderPayments(root){
               <td>${fmtDate(p.due_date)} ${isOverdue?'<span class="badge bad">متأخرة</span>':''}</td>
               <td>${statusBadge(p.status)}</td>
               <td>${fmtDate(p.transferred_date)}</td>
-              <td>${(canAdd||canFinance)?`<button class="btn small" data-id="${p.id}" data-act="edit-pay">${(canEditExisting()||canFinance)?'تعديل':'عرض'}</button>`:''}</td>
+              <td>${(canAdd||canFinance)?`<button class="btn small" data-id="${p.id}" data-act="edit-pay">${(canEditExisting()||canFinance)?'تعديل':'عرض'}</button>`:`<button type="button" class="btn small pv-btn" data-pv="payment" data-id="${p.id}">👁 معاينة</button>`}</td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -2437,7 +2458,7 @@ function renderShipments(root){
               <td>${pos.length?pos.map(escHtml).join('، '):'—'}</td>
               <td>${sups.length?sups.map(escHtml).join('، '):'—'}</td>
               <td><strong>${cons.length?cons.map(escHtml).join('<br>'):'—'}</strong></td>
-              <td>${escHtml(s.shipping_line)||'—'}</td>
+              <td>${window.__trBadge?window.__trBadge(s):''}${escHtml(s.shipping_line)||'—'}</td>
               <td>${fmtDate(s.container_order_date)}</td>
               <td>${fmtDate(s.eta_date)}</td>
               <td>${fmtDate(s.ata_date)}</td>
@@ -2569,7 +2590,7 @@ function openShipmentModal(ship){
     const trkPreview = () => {
       const el = root.querySelector('#s-trk-preview'); if (!el) return;
       const t = trackInfo(val('s-shipping_line'), val('s-tracking_url'));
-      el.innerHTML = !t ? '' : t.kind==='url' ? `✓ رابط تتبع مباشر` : t.href ? `✓ سيظهر كرابط يفتح موقع <strong>${t.carrier}</strong> وينسخ الرقم تلقائيًا` : `⚠ اكتب شركة الشحن (MSC / CMA / ESL) ليتحول الرقم لرابط`;
+      el.innerHTML = !t ? '' : t.kind==='url' ? `✓ رابط تتبع مباشر` : t.href ? `✓ سيظهر كرابط يفتح موقع <strong>${t.carrier}</strong> وينسخ الرقم تلقائيًا` : `⚠ اكتب شركة الشحن (MSC / HPL / ESL / SV ...) ليتحول الرقم لرابط`;
     };
     ['s-tracking_url','s-shipping_line'].forEach(id=>root.querySelector('#'+id).addEventListener('input', trkPreview));
     trkPreview();
@@ -2601,6 +2622,7 @@ function openShipmentModal(ship){
         updated_by: currentUser.id,
       };
       SHIP_MILESTONES.forEach(([key])=> payload[key] = val('s-'+key) || null);
+      Object.assign(payload, (window.__lgShipExtra?window.__lgShipExtra():{}));
 
       let shipId = isEdit ? ship.id : null;
       try {
@@ -3312,7 +3334,7 @@ function openWarehouseReceiptModal(receipt){
 
     // ----- الحفظ: الاستلام ثم ربط الأوامر ثم البنود -----
     if (editable) root.querySelector('#save-wh').onclick = async () => {
-      if (!sel.length && !(isEdit && originallyNoPo)) { toast('اختر أمر شراء واحدًا على الأقل'); return; }
+      if (!sel.length) { toast(window.__T('اختر أمر شراء واحدًا على الأقل — كل استلام لازم يكون مربوطًا بأمر','Choose at least one purchase order — every receipt must be linked to an order')); return; }
       const bad = [...rows.values()].find(r=>{
         const filled = r.received!=='';
         if (filled && (isNaN(Number(r.received)) || Number(r.received)<0)) return true;
@@ -3320,6 +3342,7 @@ function openWarehouseReceiptModal(receipt){
         return false;
       });
       if (bad) { toast('راجع الصفوف: الكمية رقم موجب، والصنف اليدوي يحتاج اسمًا'); return; }
+      if (![...rows.values()].some(r=>(r.received!=='' && Number(r.received)>0) || (r.lineId && Number(r.received||0)>0))) { toast(window.__T('سجّل الكمية المستلمة لصنف واحد على الأقل — استلام بدون كميات لا يدخل في تقرير التقادم','Enter the received quantity for at least one item — a receipt without quantities is not counted in the aging report')); return; }
       const btn = root.querySelector('#save-wh'); btn.disabled = true;
       const payload = {
         po_id: sel[0]||null, shipment_id: shipId||null,
@@ -3947,7 +3970,7 @@ window.I18N_EN = {
 /* ---- Misc ---- */
 'اقرأني':'Read me','اسم المفرد)':'singular name)','المعروضة الآن':'currently shown','محدد من':'selected of','محدد؟':'selected?','بالعملة':'in currency','بالريال':'in SAR','باسم':'named','مثال: المستودع الرئيسي':'Example: Main warehouse',
 'من':'from','إلى':'to','أو':'or','في':'in','على':'on','مع':'with','عدد':'count','بعد':'after','قبل':'before','سيتم إضافة':'Will add','سيتم اعتماد':'Will adopt','سيظهر كرابط يفتح موقع':'Will appear as a link that opens the site of',
-'ينسخ الرقم ويفتح موقع':'Copies the number and opens the site of','انسخ الرقم يدويًا':'Copy the number manually','وينسخ الرقم تلقائيًا':'and copies the number automatically','ليتحول الرقم لرابط':'so the number becomes a link',
+'⚠ اكتب شركة الشحن (MSC / HPL / ESL / SV ...) ليتحول الرقم لرابط':'⚠ Type the carrier (MSC / HPL / ESL / SV ...) to turn the number into a link','رقم الشحنة أو الطرد':'Shipment / package no.','ينسخ الرقم ويفتح موقع':'Copies the number and opens the site of','انسخ الرقم يدويًا':'Copy the number manually','وينسخ الرقم تلقائيًا':'and copies the number automatically','ليتحول الرقم لرابط':'so the number becomes a link',
 'نص موحّد للمطابقة: بدون تشكيل/نجمة/علامة استفهام، مسافات مفردة، أحرف صغيرة':'Normalized text for matching','سريع':'Quick','المطلوب':'Required','الطلب':'Request','الشراء':'Purchasing','التوريد':'Supply','الحاجة':'Need','الالتزام':'Commitment','التحويل':'Transfer',
 'الصرف':'Exchange','الإجمالية':'Total','الإنشاء':'Created','التحديث':'Updated','التوفير':'Savings','الطلب':'Request','يوم/شهر/سنة':'day/month/year','الأصناف':'Items','المرجع':'Reference','السعر':'Price','الجدول':'Table','العمود':'Column','المورد،':'Supplier,',
 'تصنيف تقريبي (محسوب): سريع ≤30 يوم · ضمن المعتاد 31–60 يوم · متأخر &gt;60 يوم. المدة = تاريخ الأمر → تاريخ الاستلام (آخر شحنة مستلمة)، أو حتى اليوم إن كان الأمر مفتوحًا.':'Approximate classification (calculated): Quick ≤30 days · Normal 31–60 days · Late >60 days. Duration = order date → receiving date (last received shipment), or until today if the order is still open.',
@@ -4366,6 +4389,101 @@ window.Stage = (function(){
   };
 })();
 </script>
+<script>/* v2 transport: sea / air shipments + carrier tracking links (preview only) */
+(function(){
+'use strict';
+const T=(a,e)=>(window.__T?window.__T(a,e):a);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- carriers (every URL below was opened and checked on 2026-12-03; none of them accepts the number inside the URL, so we copy the number and open the page) ----
+const CARR=[
+ {code:'MSC',name:'MSC',full:'MSC',mode:'sea',line:/msc|mediterranean/i,bl:/^MEDU/i,url:'https://www.msc.com/en/track-a-shipment'},
+ {code:'CMA',name:'CMA CGM',full:'CMA CGM',mode:'sea',line:/cma|cgm/i,bl:/^CMDU/i,url:'https://www.cma-cgm.com/ebusiness/tracking'},
+ {code:'ESL',name:'ESL',full:'Emirates Shipping Line',mode:'sea',line:/\besl\b|emirates(?!\s*sky)/i,bl:/^(ESL|EMI)/i,url:'https://www.emiratesline.com/track/'},
+ {code:'HPL',name:'HPL',full:'Hapag-Lloyd',mode:'sea',line:/hapag|\bhpl\b|\bhlcu\b|lloyd|هاباغ|هاباج/i,bl:/^HLC[UL]/i,url:'https://www.hapag-lloyd.com/en/online-business/track/track-by-container-solution.html'},
+ {code:'Maersk',name:'Maersk',full:'Maersk',mode:'sea',line:/maersk|\bmaeu\b|ميرسك/i,bl:/^MAEU/i,url:'https://www.maersk.com/tracking/'},
+ {code:'ONE',name:'ONE',full:'Ocean Network Express',mode:'sea',line:/\bone\b|ocean\s*network/i,bl:/^ONEY/i,url:'https://ecomm.one-line.com/one-ecom/manage-shipment/cargo-tracking'},
+ {code:'COSCO',name:'COSCO',full:'COSCO',mode:'sea',line:/cosco|\bcosu\b/i,bl:/^COSU/i,url:'https://elines.coscoshipping.com/ebusiness/cargoTracking'},
+ {code:'OOCL',name:'OOCL',full:'OOCL',mode:'sea',line:/oocl/i,bl:/^OOLU/i,url:'https://www.oocl.com/eng/ourservices/eservices/cargotracking/Pages/cargotracking.aspx'},
+ {code:'ZIM',name:'ZIM',full:'ZIM',mode:'sea',line:/\bzim\b/i,bl:/^ZIM[UA]/i,url:'https://www.zim.com/tools/track-a-shipment'},
+ {code:'SV',name:'SV',full:'Saudia Cargo',mode:'air',line:/saudia|saudi\s*cargo|^\s*sv\s*$|سعودية/i,bl:null,url:'https://www.saudiacargo.com/en/digital-services'},
+ {code:'Aramex',name:'Aramex',full:'Aramex',mode:'air',line:/aramex|ارامكس|أرامكس/i,bl:null,url:'https://www.aramex.com/track/shipments'},
+ {code:'DHL',name:'DHL',full:'DHL',mode:'air',line:/\bdhl\b/i,bl:null,url:'https://www.dhl.com/sa-en/home/tracking.html'},
+];
+// keep the base array (const in the main script) in sync: same objects the form's datalist reads
+try{ TRACK_CARRIERS.length=0; CARR.forEach(c=>TRACK_CARRIERS.push(c)); }catch(e){ console.warn('[v2 transport] carriers',e); }
+const AWB=/^\s*(\d{3})\s*[-–.\s]?\s*(\d{7})(\d)\s*$/;
+const awbNorm=v=>{ const m=String(v||'').match(AWB); return m?`${m[1]}-${m[2]}${m[3]}`:null; };
+const awbOk=v=>{ const m=String(v||'').match(AWB); return m?(Number(m[2])%7===Number(m[3])):null; };   // IATA rule: last digit = first 7 serial digits mod 7
+function carrierOf(line,v){ const L=String(line||''); return CARR.find(c=>c.line.test(L))||CARR.find(c=>c.bl&&c.bl.test(String(v||'').trim()))||null; }
+function modeOf(s){
+  if(!s) return 'sea';
+  if(s.transport_mode==='air'||s.transport_mode==='sea') return s.transport_mode;
+  const c=carrierOf(s.shipping_line,s.tracking_url); if(c) return c.mode;
+  return AWB.test(String(s.tracking_url||''))?'air':'sea';
+}
+const hasCol=()=>{ try{ return cache.shipments.some(s=>'transport_mode' in s); }catch(e){ return false; } };
+window.__lgMode=modeOf; window.__lgAwbOk=awbOk; window.__lgHasModeCol=hasCol;
+const icon=m=>m==='air'?'✈️':'🚢';
+const label=m=>m==='air'?T('جوي','Air'):T('بحري','Sea');
+window.__trBadge=s=>{ const m=modeOf(s); return `<span class="tr-badge ${m}" title="${esc(T('نوع الشحن','Mode'))}: ${esc(label(m))}">${icon(m)}</span> `; };
+
+// ---- tracking link: now covers every carrier above; an unknown carrier still shows the number with a hint ----
+window.trackInfo=function(shippingLine,value){
+  const v=String(value||'').trim(); if(!v) return null;
+  if(/^https?:\/\//i.test(v)) return {kind:'url',href:v};
+  const c=carrierOf(shippingLine,v);
+  const ref=awbNorm(v)||v.replace(/\s+/g,' ');
+  return c?{kind:'ref',ref,href:c.url,carrier:c.name,full:c.full,mode:c.mode}:{kind:'ref',ref,href:null,carrier:null};
+};
+window.trackCell=function(s){
+  const t=window.trackInfo(s.shipping_line,s.tracking_url); if(!t) return '—';
+  if(t.kind==='url') return `<a href="${escHtml(t.href)}" target="_blank" rel="noopener" class="btn small" style="color:var(--primary)">${T('تتبع','Track')} ↗</a>`;
+  if(!t.href) return `<span title="${esc(T('اختر شركة الشحن من القائمة (مثل MSC / HPL / ESL / SV) ليتحول الرقم لرابط','Pick the carrier from the list (e.g. MSC / HPL / ESL / SV) to turn the number into a link'))}">${escHtml(t.ref)} <span class="muted">⚠</span></span>`;
+  return `<a href="${t.href}" target="_blank" rel="noopener" class="btn small trk-copy" data-ref="${escHtml(t.ref)}" style="color:var(--primary)" title="${esc(T('ينسخ الرقم ويفتح موقع','Copies the number and opens'))} ${esc(t.full||t.carrier)}">${escHtml(t.ref)} ↗</a>`;
+};
+
+// ---- form: transport mode selector ----
+let curMode='sea';
+function applyMode(root,m){
+  curMode=m; const modal=root.querySelector('.modal')||root; modal.dataset.trMode=m;
+  modal.querySelectorAll('.tr-seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  const air=m==='air';
+  const lab=(sel,txt)=>{ const el=modal.querySelector(sel); if(el) el.textContent=txt; };
+  const cf=modal.querySelector('#s-containers'); if(cf){ const l=cf.closest('.field')?.querySelector('label'); if(l) l.textContent=air?T('رقم الشحنة / الطرود (اختياري — الشحن الجوي بدون حاويات)','Shipment / package refs (optional — air freight has no containers)'):T('الحاويات (رقم لكل حاوية)','Containers (one number per container)'); }
+  modal.querySelectorAll('.sc-num').forEach(i=>{ i.placeholder=air?T('رقم الشحنة أو الطرد','Shipment / package no.'):'XXXX1234567'; });
+  const addc=modal.querySelector('#sc-add'); if(addc) addc.textContent=air?T('+ إضافة رقم','+ Add ref'):T('+ إضافة حاوية','+ Add container');
+  const trk=modal.querySelector('#s-tracking_url'); if(trk){ const l=trk.closest('.field')?.querySelector('label'); if(l) l.textContent=air?T('رقم بوليصة الشحن الجوي (AWB) أو رابط التتبع','Air waybill (AWB) or tracking link'):T('رقم البوليصة (B/L) أو رابط التتبع','B/L number or tracking link'); trk.placeholder=air?T('مثال: 065-12345678 — أو رابط كامل https://...','e.g. 065-12345678 — or a full link https://...'):T('مثال: MEDUAFE39772 — أو رابط كامل https://...','e.g. MEDUAFE39772 — or a full link https://...'); }
+  const sl=modal.querySelector('#s-shipping_line'); if(sl){ const l=sl.closest('.field')?.querySelector('label'); if(l) l.textContent=air?T('شركة الطيران / الشحن الجوي','Airline / air carrier'):T('شركة الشحن','Shipping line'); sl.placeholder=air?'SV, DHL, Aramex':'MSC, HPL, CMA, ESL, Maersk';
+    const dl=modal.querySelector('#ship-lines'); if(dl) dl.innerHTML=CARR.filter(c=>c.mode===m).map(c=>`<option value="${esc(c.name)}" label="${esc(c.full)}"></option>`).join(''); }
+  const co=modal.querySelector('#s-container_order_date'); if(co){ const l=co.closest('.field')?.querySelector('label'); if(l) l.textContent=air?T('تاريخ حجز الشحنة','Booking date'):T('تاريخ طلب الحاوية','Container order date'); }
+  awbNote(modal);
+}
+function awbNote(modal){
+  let el=modal.querySelector('#tr-awb'); const trk=modal.querySelector('#s-tracking_url'); if(!trk) return;
+  if(!el){ el=document.createElement('p'); el.id='tr-awb'; el.className='muted'; el.style.marginTop='2px'; const pv=modal.querySelector('#s-trk-preview'); (pv||trk).insertAdjacentElement('afterend',el); }
+  if(curMode!=='air'||!String(trk.value||'').trim()){ el.innerHTML=''; return; }
+  const ok=awbOk(trk.value);
+  el.innerHTML=ok===true?`✓ ${T('رقم AWB سليم (رقم التحقق مطابق)','AWB number is valid (check digit matches)')}`:ok===false?`⚠ ${T('رقم AWB لا يطابق رقم التحقق — راجع الرقم (٣ أرقام للناقل + ٨ أرقام، آخرها رقم تحقق)','AWB check digit does not match — re-check the number (3-digit prefix + 8 digits, the last is a check digit)')}`:`⚠ ${T('الصيغة المتوقعة: ٣ أرقام + ٨ أرقام (مثال 065-12345678)','Expected format: 3 digits + 8 digits (e.g. 065-12345678)')}`;
+}
+function enhanceForm(rec){
+  const root=document.getElementById('modal-root'); const modal=root&&root.querySelector('.modal'); if(!modal||!modal.querySelector('#s-shipping_line')||modal.querySelector('.tr-mode')) return;
+  const dis=!!modal.querySelector('#s-shipping_line').disabled;
+  const m0=modeOf(rec||{shipping_line:'',tracking_url:''});
+  const first=modal.querySelector('.field'); if(!first) return;
+  const col=hasCol();
+  first.insertAdjacentHTML('beforebegin',`<div class="field tr-mode"><label>${T('نوع الشحن','Shipping mode')}</label><div class="tr-seg" role="group"><button type="button" data-m="sea" ${dis?'disabled':''}>🚢 ${T('بحري','Sea')}</button><button type="button" data-m="air" ${dis?'disabled':''}>✈️ ${T('جوي','Air')}</button></div>${col?'':`<p class="muted tr-note">${T('النوع هنا يحدّد شكل النموذج فقط — الحفظ الدائم يحتاج تفعيل عمود «نوع الشحن» في قاعدة البيانات (بانتظار موافقتك). حاليًا يُستنتج النوع تلقائيًا من شركة الشحن / رقم AWB.','The mode only shapes this form for now — saving it permanently needs the "transport mode" database column (awaiting your approval). Until then the mode is inferred from the carrier / AWB number.')}</p>`}</div>`);
+  modal.querySelectorAll('.tr-seg button').forEach(b=>b.onclick=()=>applyMode(root,b.dataset.m));
+  applyMode(root,m0);
+  modal.querySelector('#s-tracking_url').addEventListener('input',()=>awbNote(modal));
+  // typing a known airline / courier flips the form to air, a known shipping line flips it back (only when the user has not pressed a button)
+  modal.querySelector('#s-shipping_line').addEventListener('change',e=>{ const c=carrierOf(e.target.value,''); if(c&&c.mode!==curMode&&!dis) applyMode(root,c.mode); });
+}
+const _o=window.openShipmentModal;
+if(typeof _o==='function'&&!_o.__tr){ const w=function(rec){ const r=_o.apply(this,arguments); try{ enhanceForm(rec); }catch(e){ console.warn('[v2 transport]',e); } return r; }; w.__tr=1; window.openShipmentModal=w; }
+// the save handler asks for extra columns (only sent when the column exists, otherwise the insert would fail)
+window.__lgShipExtra=()=>{ if(!hasCol()) return {}; const m=document.querySelector('#modal-root .modal'); return {transport_mode:(m&&m.dataset.trMode)||'sea'}; };
+})();
+</script>
 <script>/* ===== v2 LOGISTICS: derived shipment stages, KPIs, control tower, sea / warehouse panels =====
    Stages are DERIVED from milestone dates (shipment.status is free text in the database).
    Thresholds below are ASSUMPTIONS (editable constants), not company policy. */
@@ -4398,7 +4516,7 @@ function statusStage(txt){
   const t=String(txt||'').replace(/[\u064B-\u065F\u0640]/g,'').trim(); if(!t) return null;
   if(/تم\s*الاستلام|استلام.*مستودع|^مستلم/.test(t)) return 'received';
   if(/تم\s*التخليص|مخلص/.test(t)) return 'cleared';
-  if(/ميناء|تخليص/.test(t)) return 'port';
+  if(/ميناء|مطار|تخليص/.test(t)) return 'port';
   if(/بحر|يحر|شحن|طريق/.test(t)) return 'sea';
   if(/جاهز|فحص/.test(t)) return 'ready';
   if(/انتاج|إنتاج|تصنيع|مصنع/.test(t)) return 'production';
@@ -4422,7 +4540,7 @@ function statusStage(txt){
     const dateHasInfo=!!(rcv||cl||ata||shipped||s.production_done_date||s.inspection_date);
     let key=st||ds; if(st&&dateHasInfo&&ORDER.indexOf(ds)>ORDER.indexOf(st)) key=ds;
     if(rcFull.length) key='received'; else if(rcs.length&&ORDER.indexOf(key)<ORDER.indexOf('cleared')) key='cleared';
-    const o={s,key,flags:[],etaDays:null,near:false,late:false,progress:null,indicative:false,containers:shipContainerList(s).length,statusKey:st,dateKey:dateHasInfo?ds:null,rcDate,rcN:rcs.length,rcPartial:rcs.length>0&&!rcFull.length};
+    const o={s,key,flags:[],etaDays:null,near:false,late:false,progress:null,indicative:false,mode:(window.__lgMode?window.__lgMode(s):'sea'),containers:((window.__lgMode?window.__lgMode(s):'sea')==='air')?0:shipContainerList(s).length,statusKey:st,dateKey:dateHasInfo?ds:null,rcDate,rcN:rcs.length,rcPartial:rcs.length>0&&!rcFull.length};
     if(key==='sea'){
       if(eta){ o.etaDays=diff(t,eta); o.late=o.etaDays<0; o.near=!o.late&&o.etaDays<=NEAR_DAYS; const tot=diff(shipped,eta); o.progress=tot>0?Math.min(1,Math.max(0,diff(shipped,t)/tot)):(o.late?1:.5); }
       else { o.progress=.5; o.indicative=true; }
@@ -4433,8 +4551,9 @@ function statusStage(txt){
     if(st&&dateHasInfo&&ORDER.indexOf(ds)>ORDER.indexOf(st)) F('stale','الحالة النصية أقدم من التواريخ — حدّثها','Status text is behind the dates — update it');
     if(key==='port'&&ata){ const n=diff(ata,t); if(n>PORT_WARN_DAYS) F('port',`بالميناء ${n} يوم بدون تخليص`,`${n}d at port, not cleared`); }
     if(key==='cleared'&&cl){ const n=diff(cl,t); if(n>WH_WARN_DAYS) F('wh',`مُخلَّصة منذ ${n} يوم ولم تُستلم`,`Cleared ${n}d ago, not received`); }
-    if(key==='sea'&&!String(s.tracking_url||'').trim()) F('track','بدون مرجع تتبع (B/L)','No tracking ref (B/L)');
-    if(key!=='received'&&!o.containers) F('cont','بدون رقم حاوية','No container number');
+    if(key==='sea'&&!String(s.tracking_url||'').trim()) F('track',o.mode==='air'?'بدون رقم AWB':'بدون مرجع تتبع (B/L)',o.mode==='air'?'No AWB number':'No tracking ref (B/L)');
+    if(o.mode==='air'&&String(s.tracking_url||'').trim()&&!/^https?:/i.test(String(s.tracking_url))&&window.__lgAwbOk&&window.__lgAwbOk(s.tracking_url)===false) F('awb','رقم AWB لا يطابق رقم التحقق — راجعه','AWB check digit does not match — re-check it');
+    if(key!=='received'&&!o.containers&&o.mode!=='air') F('cont','بدون رقم حاوية','No container number');
     if(key!=='received'&&shipItems(s.id).length===0&&!s.po_id) F('items','غير مرتبطة بأمر/أصناف','Not linked to an order/items');
     if((ata&&shipped&&ata<shipped)||(rcv&&ata&&rcv<ata)||(cl&&ata&&cl<ata)) F('order','ترتيب تواريخ غير منطقي','Date order looks wrong');
     if(rcs.length){
@@ -4498,7 +4617,7 @@ function statusStage(txt){
   function kpiSections(M){
     const tot=M.total, r=ST;
     const A=[
-      kpi({icon:'🚢',value:M.sea.length,label:T('شحنات في الطريق (في البحر)','Shipments on the way (at sea)'),color:'blue',go:'shipments',stage:'sea',pct:pctOf(M.sea.length,tot),spark:spark(series('shipped_date')),hint:T('الحالة محسوبة من تواريخ الشحن/الوصول','Stage derived from shipped / arrival dates')}),
+      kpi({icon:'🚢',value:M.sea.length,label:T('شحنات في الطريق (بحر + جو)','Shipments on the way (sea + air)'),color:'blue',go:'shipments',stage:'sea',pct:pctOf(M.sea.length,tot),spark:spark(series('shipped_date')),hint:T(`بحري ${M.sea.filter(x=>x.mode!=='air').length} · جوي ${M.sea.filter(x=>x.mode==='air').length} — الحالة محسوبة من تواريخ الشحن/الوصول`,`Sea ${M.sea.filter(x=>x.mode!=='air').length} · Air ${M.sea.filter(x=>x.mode==='air').length} — stage derived from shipped / arrival dates`)}),
       kpi({icon:'⏳',value:M.near.length,label:T(`قاربت الوصول (ETA خلال ${NEAR_DAYS} أيام)`,`Near arrival (ETA within ${NEAR_DAYS} days)`),color:M.near.length?'amber':'green',go:'shipments',stage:'near',pct:pctOf(M.near.length,M.sea.length),hint:T('افتراض: العتبة 7 أيام','Assumption: 7-day threshold')}),
       kpi({icon:'🚨',value:M.late.length,label:T('متأخرة عن ETA (لم تصل)','Past ETA (not arrived)'),color:M.late.length?'red':'green',go:'shipments',stage:'late',pct:pctOf(M.late.length,M.sea.length)}),
       kpi({icon:'⚓',value:M.by.port.length,label:T('وصلت الميناء — إنهاء الإجراءات','Arrived at port — finishing clearance'),color:M.by.port.length?'amber':'green',go:'shipments',stage:'port',pct:pctOf(M.by.port.length,tot),spark:spark(series('ata_date'))}),
@@ -4557,13 +4676,13 @@ function statusStage(txt){
   }
   function wirePipeline(root){ root.querySelectorAll('.pl-step').forEach(p=>{ p.onclick=()=>goTab(p.dataset.go,p.dataset.stage); p.onkeydown=e=>{ if(e.key==='Enter') p.click(); }; }); }
 
-  function chip(x){ const c=ST[x.key]; return `<span class="stage-chip" style="--c:${c.c}">${stLabel(x.key)}</span>`; }
+  function chip(x){ const c=ST[x.key]; const air=x.key==='sea'&&x.mode==='air'; return `<span class="stage-chip" style="--c:${c.c}">${air?'✈️ '+T('في الجو','In the air'):stLabel(x.key)}</span>`; }
   function dayBadge(x){
     if(x.etaDays==null) return `<span class="d" style="--c:var(--muted)">ETA ?</span>`;
     if(x.late) return `<span class="d" style="--c:var(--st-late)">+${-x.etaDays}${T('ي','d')}</span>`;
     return `<span class="d" style="--c:${x.near?'var(--st-near)':'var(--st-sea)'}">${x.etaDays===0?T('اليوم','Today'):T(`بعد ${x.etaDays}ي`,`in ${x.etaDays}d`)}</span>`;
   }
-  function contChips(s){ const l=shipContainerList(s); return l.length?l.slice(0,3).map(c=>`<span class="cont-chip">${esc(c)}</span>`).join(' ')+(l.length>3?` <span class="muted">+${l.length-3}</span>`:''):`<span class="muted">${T('بدون رقم حاوية','No container no.')}</span>`; }
+  function contChips(s){ if(window.__lgMode&&window.__lgMode(s)==='air'){ const a=String(s.tracking_url||'').trim(); return `<span class="cont-chip">✈️ ${a&&!/^https?:/i.test(a)?esc(a):T('شحنة جوية','Air shipment')}</span>`; } const l=shipContainerList(s); return l.length?l.slice(0,3).map(c=>`<span class="cont-chip">${esc(c)}</span>`).join(' ')+(l.length>3?` <span class="muted">+${l.length-3}</span>`:''):`<span class="muted">${T('بدون رقم حاوية','No container no.')}</span>`; }
 
   function radarHtml(M){
     const rows=M.sea.slice().sort((a,b)=>(a.etaDays==null)-(b.etaDays==null)||a.etaDays-b.etaDays).slice(0,8);
@@ -4578,8 +4697,8 @@ function statusStage(txt){
   function seaBoxHtml(M){
     const rows=M.sea.slice().sort((a,b)=>(a.etaDays==null)-(b.etaDays==null)||a.etaDays-b.etaDays);
     const lane=`<div class="sea-lane"><span class="port a">${T('المنشأ','Origin')}</span><span class="port b">${T('ميناء الوصول','Destination port')}</span>`+
-      rows.slice(0,6).map((x,i)=>`<div class="ship" style="inset-inline-start:${Math.round(8+x.progress*84)}%;top:${16+(i%3)*8}px" title="${esc(shipLabel(x.s))}">🚢</div>`).join('')+`</div>`;
-    return `<div class="sea-box"><h4>🌊 ${T('حاويات على سفن في البحر','Containers on ships at sea')} <small>${M.sea.length} ${T('شحنة','shipment(s)')} · ${M.contSea} ${T('حاوية','container(s)')}</small></h4>${lane}`+
+      rows.slice(0,6).map((x,i)=>`<div class="ship" style="inset-inline-start:${Math.round(8+x.progress*84)}%;top:${16+(i%3)*8}px" title="${esc(shipLabel(x.s))}">${x.mode==='air'?'✈️':'🚢'}</div>`).join('')+`</div>`;
+    return `<div class="sea-box"><h4>🌊 ${T('شحنات في الطريق — سفن وطائرات','Shipments on the way — ships & flights')} <small>${M.sea.length} ${T('شحنة','shipment(s)')} · ${M.contSea} ${T('حاوية','container(s)')}</small></h4>${lane}`+
       (rows.length?rows.map(x=>`<div class="sea-row pv" data-pv="shipment" data-id="${x.s.id}" role="button" tabindex="0"><div style="min-width:130px">${contChips(x.s)}</div><div class="bar" title="${Math.round(x.progress*100)}%"><i data-w="${Math.round(x.progress*100)}"></i></div><div class="muted" style="min-width:92px">${esc(x.s.shipping_line||'—')} · ${x.etaDays==null?'ETA ?':x.late?T(`متأخرة ${-x.etaDays}ي`,`${-x.etaDays}d late`):T(`بعد ${x.etaDays}ي`,`in ${x.etaDays}d`)}${x.indicative?' *':''}</div></div>`).join('')+(rows.some(x=>x.indicative)?`<div class="wh-note">* ${T('بدون ETA — موضع السفينة تقريبي','No ETA — ship position is indicative')}</div>`:''):`<div class="empty-note">${T('لا توجد شحنات في البحر الآن','No shipments at sea right now')}</div>`)+`</div>`;
   }
   function whBoxHtml(M){
@@ -4698,77 +4817,155 @@ function statusStage(txt){
 
   // ---------- ORDER AGING (replaces the original report: reads shipments + warehouse receipts, never reddens closed orders) ----------
   window.LG_AGING_ARCH=window.LG_AGING_ARCH||false;
+  // Quantity received per PO, read from warehouse receipt lines (line.po_id, else via the PO line item; else the receipt's single PO)
+  const FULL_PCT=98;   // [Assumption — to confirm] >= 98% of ordered quantity counts as fully received
+  function poReceiptInfo(o){
+    const orderedQty=cache.lines.filter(l=>l.po_id===o.id).reduce((a,l)=>a+(Number(l.quantity)||0),0);
+    const rcpts=cache.warehouseReceipts.filter(r=>receiptPoIds(r).includes(o.id));
+    let rq=0, hasLines=false, noLineFull=false, noLinePart=false;
+    rcpts.forEach(r=>{
+      const ls=receiptLinesFor(r.id); const ids=receiptPoIds(r);
+      const mine=ls.filter(l=>{ const pl=l.po_line_item_id?cache.lines.find(x=>x.id===l.po_line_item_id):null; const lp=l.po_id||(pl&&pl.po_id)||(ids.length===1?ids[0]:null); return lp===o.id; });
+      if(mine.length){ hasLines=true; rq+=mine.reduce((a,l)=>a+(Number(l.received_quantity)||0),0); }
+      else if(!ls.length){ if(r.status==='مستلم بالكامل') noLineFull=true; else noLinePart=true; }
+    });
+    const dates=rcpts.map(r=>r.received_date).filter(Boolean).sort();
+    const pct=orderedQty>0&&hasLines?rq/orderedQty*100:null;
+    let kind;   // none | partial | full
+    if(!rcpts.length) kind='none';
+    else if(pct!=null) kind=pct>=FULL_PCT?'full':(rq>0?'partial':'none');
+    else kind=noLineFull&&!noLinePart?'full':'partial';
+    return {orderedQty,rq,pct,kind,n:rcpts.length,last:dates.length?dates[dates.length-1]:null,qtyKnown:pct!=null};
+  }
+  const AG_KIND={
+    full:{ar:'مستلم بالكامل',en:'Fully received'}, partial:{ar:'استلام جزئي',en:'Partially received'},
+    arrived:{ar:'وصل — بدون استلام مسجّل',en:'Arrived — no receipt recorded'}, none:{ar:'لم يُستلم',en:'Not received'},
+    legacy:{ar:'مستلم (سجل قديم)',en:'Received (legacy record)'}, archived:{ar:'مؤرشف',en:'Archived'}
+  };
+  window.LG_AGING_FILTER=window.LG_AGING_FILTER||'';
   function agingRows(){
     const nowD=today();
     return cache.orders.filter(o=>o.status!=='مُلغى').map(o=>{
-      const v=poView(o), ships=v.ships;
+      const v=poView(o), ships=v.ships, ri=poReceiptInfo(o);
+      const shipsAllRcv=ships.length>0&&v.rcv===ships.length;
+      const arrivedNoRcpt=ri.kind==='none'&&(o.status==='وصل'||ships.some(x=>['port','cleared'].includes(x.key)));
+      let kind;
+      if(v.archived) kind='archived';
+      else if(ri.kind==='full'||shipsAllRcv) kind='full';
+      else if(ri.kind==='partial'||(ships.length&&v.rcv>0)) kind='partial';
+      else if(o.status==='مُستلم') kind='legacy';
+      else if(arrivedNoRcpt) kind='arrived';
+      else kind='none';
+      const autoKind=kind, ov=('receipt_class_override' in o)?o.receipt_class_override:null, manual=!!(ov&&AG_KIND[ov]&&ov!=='archived'&&kind!=='archived');
+      if(manual) kind=ov;
+      const closed=kind==='full'||kind==='legacy'||kind==='archived';
       const rcvDates=ships.filter(x=>x.key==='received').map(x=>x.s.received_date||x.rcDate).filter(Boolean).sort();
-      const closed=v.archived||o.status==='مُستلم'||(ships.length>0&&v.rcv===ships.length);
-      const rcvDate=closed?(o.received_date||(rcvDates.length?rcvDates[rcvDates.length-1]:null)):null;   // PO-level date (if the column exists) wins
+      const rcvDate=(closed?(o.received_date||ri.last||(rcvDates.length?rcvDates[rcvDates.length-1]:null)):ri.last)||null;
       const od=dd(o.order_date), needBy=dd(o.need_by_date);
-      let age=null; if(od) age=diff(od,rcvDate?dd(rcvDate):(closed?null:nowD));
+      let age=null; if(od) age=diff(od,closed&&rcvDate?dd(rcvDate):(closed?null:nowD));
+      const lateDays=!closed&&needBy&&nowD>needBy?diff(needBy,nowD):0;
+      const longOpen=!closed&&!needBy&&age!=null&&age>60;
+      const pctTxt=ri.pct!=null?` \u200E${Math.round(ri.pct)}%\u200E`:'';
       let sla,cls;
-      if(closed){
-        if(v.archived&&!rcvDate){ sla=T('مؤرشف','Archived'); cls='info'; }
-        else if(age==null){ sla=T('مستلم — بدون تاريخ استلام','Received — no receipt date'); cls='info'; }
-        else if(needBy&&dd(rcvDate)>needBy){ sla=T(`مستلم متأخرًا ${diff(needBy,dd(rcvDate))} يوم`,`Received ${diff(needBy,dd(rcvDate))}d after need-by`); cls='warn'; }
-        else if(needBy){ sla=T('مستلم في الموعد','Received on time'); cls='ok'; }
-        else if(age<=30){ sla=T('سريع','Quick'); cls='ok'; } else if(age<=60){ sla=T('ضمن المعتاد','Normal'); cls='info'; } else { sla=T('مدة طويلة','Long cycle'); cls='warn'; }
+      if(kind==='archived'){ sla=T('مؤرشف','Archived'); cls='info'; }
+      else if(closed){
+        if(kind==='legacy'||(!rcvDate&&kind==='full')){ sla=kind==='legacy'?T('مستلم (قديم) — بدون استلام مستودع','Received (legacy) — no warehouse receipt'):T('مستلم — بدون تاريخ استلام','Received — no receipt date'); cls='info'; }
+        else if(needBy&&dd(rcvDate)>needBy){ sla=T(`مستلم بالكامل — متأخر ${diff(needBy,dd(rcvDate))} يوم`,`Fully received — ${diff(needBy,dd(rcvDate))}d late`); cls='warn'; }
+        else if(needBy){ sla=T('مستلم بالكامل — في الموعد','Fully received — on time'); cls='ok'; }
+        else { sla=T('مستلم بالكامل','Fully received'); cls='ok'; }
+        if(ri.pct!=null&&ri.pct>100+(100-FULL_PCT)) sla+=T(` (زيادة \u200E${Math.round(ri.pct-100)}%\u200E)`,` (+${Math.round(ri.pct-100)}% over)`);
+      } else if(kind==='partial'){
+        if(lateDays){ sla=T(`استلام جزئي${pctTxt} — الباقي متأخر ${lateDays} يوم`,`Partial${pctTxt} — remainder ${lateDays}d late`); cls='warn'; }
+        else { sla=T(`استلام جزئي${pctTxt} — الباقي ضمن الموعد`,`Partial${pctTxt} — remainder within plan`); cls='info'; }
+      } else if(kind==='arrived'){
+        sla=lateDays?T(`وصل بدون استلام مسجّل — متأخر ${lateDays} يوم`,`Arrived, no receipt — ${lateDays}d late`):T('وصل — بانتظار تسجيل استلام المستودع','Arrived — awaiting warehouse receipt'); cls=lateDays?'bad':'warn';
       } else {
-        if(needBy&&nowD>needBy){ sla=T(`مفتوح ومتأخر عن الموعد ${diff(needBy,nowD)} يوم`,`Open · ${diff(needBy,nowD)}d past need-by`); cls='bad'; }
-        else if(!needBy&&age!=null&&age>60){ sla=T('مفتوح > 60 يوم (بدون موعد مطلوب)','Open > 60d (no need-by date)'); cls='bad'; }
-        else { sla=T('مفتوح — ضمن الموعد','Open — within plan'); cls='info'; }
+        if(lateDays){ sla=T(`لم يُستلم — متأخر ${lateDays} يوم`,`Not received — ${lateDays}d late`); cls='bad'; }
+        else if(longOpen){ sla=T('لم يُستلم > 60 يوم (بدون موعد مطلوب)','Not received > 60d (no need-by date)'); cls='bad'; }
+        else { sla=T('لم يُستلم — ضمن الموعد','Not received — within plan'); cls='info'; }
       }
-      return {o,v,closed,rcvDate,age,sla,cls,needBy:o.need_by_date};
+      if(manual) sla+=T(' · يدوي',' · manual');
+      const sync=kind==='full'&&o.status!=='مُستلم'&&!v.archived;
+      return {o,v,ri,kind,autoKind,manual,sync,closed,rcvDate,age,sla,cls,lateDays,longOpen,needBy:o.need_by_date};
     }).filter(r=>window.LG_AGING_ARCH||!r.v.archived);
   }
+  const AG_FILTERS=[['', 'كل الأوامر','All orders'],['open','كل المفتوحة (غير مكتملة الاستلام)','All open (not fully received)'],['late','المتأخرة فقط','Late only'],['none','لم يُستلم شيء','Nothing received'],['partial','استلام جزئي','Partially received'],['partial_late','استلام جزئي والباقي متأخر','Partial, remainder late'],['arrived','وصل بدون استلام مسجّل','Arrived, no receipt recorded'],['full','مستلم بالكامل','Fully received'],['legacy','مستلم (سجل قديم)','Received (legacy)'],['sync','مكتمل الاستلام وحالته لم تُحدَّث','Fully received, status not updated'],['manual','تصنيف يدوي','Manual class']];
+  function agMatch(r,f){
+    switch(f){ case '':return true; case 'open':return !r.closed; case 'late':return !r.closed&&(r.lateDays>0||r.longOpen);
+      case 'none':return r.kind==='none'; case 'partial':return r.kind==='partial'; case 'partial_late':return r.kind==='partial'&&r.lateDays>0;
+      case 'arrived':return r.kind==='arrived'; case 'full':return r.kind==='full'; case 'legacy':return r.kind==='legacy'; case 'sync':return r.sync; case 'manual':return r.manual; default:return true; }
+  }
   window.renderAging=function(root){
-    const rows=agingRows().sort((a,b)=>(a.closed-b.closed)||((b.age??-1)-(a.age??-1)));
-    const open=rows.filter(r=>!r.closed), closed=rows.filter(r=>r.closed), closedDated=closed.filter(r=>r.age!=null&&r.rcvDate);
+    const all=agingRows().sort((a,b)=>(a.closed-b.closed)||((b.age??-1)-(a.age??-1)));
+    const rows=all.filter(r=>agMatch(r,window.LG_AGING_FILTER));
+    const open=all.filter(r=>!r.closed), closed=all.filter(r=>r.closed), closedDated=closed.filter(r=>r.age!=null&&r.rcvDate&&r.kind==='full');
     const avg=closedDated.length?Math.round(closedDated.reduce((x,r)=>x+r.age,0)/closedDated.length):0;
-    const lateOpen=open.filter(r=>r.cls==='bad').length;
-    const noDate=closed.filter(r=>!r.rcvDate&&!r.v.archived).length;
+    const lateNone=open.filter(r=>(r.kind==='none'||r.kind==='arrived')&&(r.lateDays>0||r.longOpen)).length;
+    const latePart=open.filter(r=>r.kind==='partial'&&r.lateDays>0).length;
+    const arrivedN=open.filter(r=>r.kind==='arrived').length;
+    const noDate=closed.filter(r=>!r.rcvDate&&r.kind!=='archived').length;
+    const syncN=all.filter(r=>r.sync).length, arrivedIds=all.filter(r=>r.kind==='arrived').map(r=>r.o.id);
+    const hasOv=cache.orders.some(o=>'receipt_class_override' in o), isOwn=currentProfile.role==='owner';
     const oldest=open.filter(r=>r.age!=null).sort((a,b)=>b.age-a.age)[0];
     const canAct=['owner','editor'].includes(currentProfile.role), hasArch=cache.orders.some(o=>'archived_at' in o);
     const archN=cache.orders.filter(o=>o.archived_at).length;
+    const cnt=f=>all.filter(r=>agMatch(r,f)).length;
     root.innerHTML=`
       <div class="kpi-grid" style="margin-bottom:14px">
-        <div class="kpi-card green"><div class="kpi-icon">📊</div><div class="kpi-value">${avg}</div><div class="kpi-label">${T('متوسط مدة التوريد للأوامر المستلمة (يوم)','Avg. supply time, received orders (days)')} · n=${closedDated.length}</div></div>
-        <div class="kpi-card ${lateOpen?'red':'green'}"><div class="kpi-icon">🚨</div><div class="kpi-value">${lateOpen}</div><div class="kpi-label">${T('أوامر مفتوحة ومتأخرة فعلاً','Open orders truly late')}</div></div>
+        <div class="kpi-card green"><div class="kpi-icon">📊</div><div class="kpi-value">${avg}</div><div class="kpi-label">${T('متوسط مدة التوريد للأوامر المستلمة بالكامل (يوم)','Avg. supply time, fully received orders (days)')} · n=${closedDated.length}</div></div>
+        <div class="kpi-card ${lateNone?'red':'green'}"><div class="kpi-icon">🚨</div><div class="kpi-value">${lateNone}</div><div class="kpi-label">${T('متأخرة ولم يُستلم منها شيء','Late, nothing received')}</div></div>
+        <div class="kpi-card ${latePart?'amber':'green'}"><div class="kpi-icon">🟠</div><div class="kpi-value">${latePart}</div><div class="kpi-label">${T('استُلم جزء والباقي متأخر','Partly received, remainder late')}</div></div>
+        <div class="kpi-card blue"><div class="kpi-icon">📥</div><div class="kpi-value">${arrivedN}</div><div class="kpi-label">${T('وصلت بدون استلام مسجّل في المستودع','Arrived, no warehouse receipt recorded')}</div></div>
+        <div class="kpi-card ${syncN?'amber':'green'}" id="ag-sync-kpi" style="cursor:pointer" title="${T('اضغط للتصفية','Click to filter')}"><div class="kpi-icon">🔄</div><div class="kpi-value">${syncN}</div><div class="kpi-label">${T('مكتملة الاستلام وحالتها لم تُحدَّث','Fully received, status not updated')}</div></div>
         <div class="kpi-card amber"><div class="kpi-icon">⌛</div><div class="kpi-value">${oldest?oldest.age:0}</div><div class="kpi-label">${T('أقدم أمر مفتوح (يوم)','Oldest open order (days)')}${oldest?' — '+(oldest.o.po_number||''):''}</div></div>
         <div class="kpi-card blue"><div class="kpi-icon">📭</div><div class="kpi-value">${noDate}</div><div class="kpi-label">${T('مستلمة بدون تاريخ استلام (قديمة)','Received without a receipt date (legacy)')}</div></div>
       </div>
       <div class="card">
-        <div class="toolbar"><strong>${T('تقرير تقادم أوامر الشراء','Purchase order aging report')} (${rows.length})</strong>
-          <div class="row" style="flex:0;gap:8px">${hasArch?`<label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ag-arch" ${window.LG_AGING_ARCH?'checked':''}> ${T('عرض المؤرشف','Show archived')} (${archN})</label>`:''}<button class="btn small" id="exp-aging">${T('تصدير إكسل','Export Excel')}</button></div></div>
-        <p class="muted" style="margin-bottom:8px">${T('الاستلام يُقرأ تلقائيًا من شحنات الأمر واستلام المستودع. الأمر المُستلم أو المؤرشف لا يتحوّل أحمر ولا يزيد عمره. الأمر المفتوح يُقاس بموعد الاحتياج (need-by) إن وُجد، وإلا > 60 يوم.','Receipt is read automatically from the order’s shipments and warehouse receipts. A received or archived order never turns red and its age stops growing. Open orders are measured against the need-by date when set, otherwise > 60 days.')}</p>
+        <div class="toolbar"><strong>${T('تقرير تقادم أوامر الشراء','Purchase order aging report')} (${rows.length}${window.LG_AGING_FILTER?'/'+all.length:''})</strong>
+          <div class="row" style="flex:0;gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="ag-filter" aria-label="${T('تصنيف الاستلام','Receiving class')}" style="min-width:230px">${AG_FILTERS.map(([k,a,e])=>`<option value="${k}"${k===window.LG_AGING_FILTER?' selected':''}>${esc(T(a,e))} (${cnt(k)})</option>`).join('')}</select>
+            ${isOwn&&arrivedIds.length?`<button class="btn small" id="ag-notify-arrived">📣 ${T('تنبيه المشتريات','Notify procurement')} (${arrivedIds.length})</button>`:''}${hasArch?`<label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ag-arch" ${window.LG_AGING_ARCH?'checked':''}> ${T('عرض المؤرشف','Show archived')} (${archN})</label>`:''}<button class="btn small" id="exp-aging">${T('تصدير إكسل','Export Excel')}</button></div></div>
+        <p class="muted" style="margin-bottom:8px">${T('التصنيف مبني على استلام المستودع لكل أمر بالكميات: «مستلم بالكامل» عند استلام ≥ '+FULL_PCT+'% من كمية الأمر، «استلام جزئي» إن استُلم جزء، «وصل بدون استلام مسجّل» لو الأمر/الشحنة وصلت ولم يُسجَّل استلام. التأخر يُقاس على الجزء المتبقي بموعد الاحتياج (need-by) إن وُجد، وإلا > 60 يوم.','Classification is built from warehouse receipts per order, by quantity: “Fully received” at ≥ '+FULL_PCT+'% of the ordered quantity, “Partially received” when some arrived, “Arrived — no receipt recorded” when the order/shipment arrived but nothing was logged. Lateness applies to the remaining part, against need-by when set, otherwise > 60 days.')}</p>
         <div style="overflow:auto;max-height:60vh"><table class="rt">
-          <thead><tr><th>${T('رقم الأمر','PO #')}</th><th>${T('المورد','Supplier')}</th><th>${T('النوع','Type')}</th><th>${T('تاريخ الطلب','Order date')}</th><th>${T('الاحتياج','Need by')}</th><th>${T('تاريخ الاستلام','Received')}</th><th>${T('الحالة','Status')}</th><th>${T('المدة (يوم)','Days')}</th><th>${T('التصنيف','Class')}</th>${canAct?'<th></th>':''}</tr></thead>
+          <thead><tr><th>${T('رقم الأمر','PO #')}</th><th>${T('المورد','Supplier')}</th><th>${T('النوع','Type')}</th><th>${T('تاريخ الطلب','Order date')}</th><th>${T('الاحتياج','Need by')}</th><th>${T('آخر استلام','Last receipt')}</th><th>${T('الحالة','Status')}</th><th>${T('المستلم من الكمية','Received qty')}</th><th>${T('المدة (يوم)','Days')}</th><th>${T('التصنيف','Class')}</th>${canAct?'<th></th>':''}</tr></thead>
           <tbody>${rows.map(r=>`<tr class="pv" data-pv="order" data-id="${r.o.id}">
             <td data-label="${T('رقم الأمر','PO #')}">${esc(r.o.po_number||'—')}</td><td data-label="${T('المورد','Supplier')}">${esc(supplierName(r.o.supplier_id))}</td><td data-label="${T('النوع','Type')}">${esc(r.o.order_type||'—')}</td>
-            <td data-label="${T('تاريخ الطلب','Order date')}">${fmtDate(r.o.order_date)}</td><td data-label="${T('الاحتياج','Need by')}">${r.needBy?fmtDate(r.needBy):'—'}</td><td data-label="${T('تاريخ الاستلام','Received')}">${r.rcvDate?fmtDate(r.rcvDate):'—'}</td>
-            <td data-label="${T('الحالة','Status')}">${esc(r.o.status)}${r.v.src==='ship'&&!r.closed?` <span class="muted">(${r.v.rcv}/${r.v.ships.length} ${T('شحنات مُستلمة','received')})</span>`:''}</td>
-            <td data-label="${T('المدة (يوم)','Days')}"><strong>${r.age==null?'—':r.age}</strong></td><td data-label="${T('التصنيف','Class')}"><span class="badge ${r.cls}">${r.sla}</span></td>
-            ${canAct?`<td data-label="">${r.closed?(r.v.archived?`<button class="btn small" data-ag="unarch" data-id="${r.o.id}">${T('إلغاء الأرشفة','Unarchive')}</button>`:(hasArch?`<button class="btn small" data-ag="arch" data-id="${r.o.id}">🗄️ ${T('أرشفة','Archive')}</button>`:'')):`<button class="btn small" data-ag="rcv" data-id="${r.o.id}">✅ ${T('وصل واستُلم','Mark received')}</button>${hasArch?` <button class="btn small" data-ag="arch" data-id="${r.o.id}">🗄️ ${T('أرشفة','Archive')}</button>`:''}`}</td>`:''}
+            <td data-label="${T('تاريخ الطلب','Order date')}">${fmtDate(r.o.order_date)}</td><td data-label="${T('الاحتياج','Need by')}">${r.needBy?fmtDate(r.needBy):'—'}</td><td data-label="${T('آخر استلام','Last receipt')}">${r.rcvDate?fmtDate(r.rcvDate):'—'}</td>
+            <td data-label="${T('الحالة','Status')}">${esc(r.o.status)}${r.v.src==='ship'&&!r.closed?` <span class="muted">(${r.v.rcv}/${r.v.ships.length} ${T('شحنات مُستلمة','shipments received')})</span>`:''}</td>
+            <td data-label="${T('المستلم من الكمية','Received qty')}">${r.ri.qtyKnown?`<span dir="ltr" style="unicode-bidi:isolate">${fmtNum(r.ri.rq)} / ${fmtNum(r.ri.orderedQty)} <span class="muted">(${Math.round(r.ri.pct)}%)</span></span>`:(r.ri.n?`<span class="muted">${T('استلام بدون كميات','receipt without quantities')}</span>`:'—')}</td>
+            <td data-label="${T('المدة (يوم)','Days')}"><strong>${r.age==null?'—':r.age}</strong></td><td data-label="${T('التصنيف','Class')}"><span class="badge ${r.cls}"${r.manual&&r.o.receipt_class_note?` title="${esc(r.o.receipt_class_note)}"`:''}>${r.sla}</span>${canAct&&hasOv?`<div style="margin-top:4px"><select class="ag-ovr" data-id="${r.o.id}" aria-label="${T('تصنيف يدوي','Manual class')}" style="font-size:11.5px;max-width:190px"><option value="">${T('تلقائي','Automatic')}</option>${['full','partial','arrived','none','legacy'].map(k=>`<option value="${k}"${r.manual&&r.kind===k?' selected':''}>✋ ${esc(T(AG_KIND[k].ar,AG_KIND[k].en))}</option>`).join('')}</select></div>`:''}</td>
+            ${canAct?`<td data-label="">${r.sync?`<button class="btn small primary" data-ag="sync" data-id="${r.o.id}">🔄 ${T('تحديث الحالة إلى مُستلم','Set status: Received')}</button> `:''}${isOwn&&(r.kind==='arrived'||(r.kind==='none'&&r.lateDays>0))?`<button class="btn small" data-notify-order="${r.o.id}">📣</button> `:''}${r.closed?(r.v.archived?`<button class="btn small" data-ag="unarch" data-id="${r.o.id}">${T('إلغاء الأرشفة','Unarchive')}</button>`:(hasArch?`<button class="btn small" data-ag="arch" data-id="${r.o.id}">🗄️ ${T('أرشفة','Archive')}</button>`:'')):`<button class="btn small" data-ag="rcv" data-id="${r.o.id}">✅ ${T('وصل واستُلم','Mark received')}</button>${hasArch?` <button class="btn small" data-ag="arch" data-id="${r.o.id}">🗄️ ${T('أرشفة','Archive')}</button>`:''}`}</td>`:''}
           </tr>`).join('')}${rows.length===0?`<tr><td colspan="10" class="muted">${T('لا توجد أوامر','No orders')}</td></tr>`:''}</tbody></table></div>
       </div>`;
+    const sk=root.querySelector('#ag-sync-kpi'); if(sk) sk.onclick=()=>{ window.LG_AGING_FILTER='sync'; window.renderAging(root); };
+    const nb=root.querySelector('#ag-notify-arrived'); if(nb) nb.onclick=()=>window.LGNotifyOrders&&window.LGNotifyOrders(arrivedIds,'arrived');
+    root.querySelectorAll('[data-notify-order]').forEach(b=>b.onclick=()=>window.LGNotifyOrders&&window.LGNotifyOrders([b.dataset.notifyOrder]));
+    root.querySelectorAll('.ag-ovr').forEach(sel=>{ sel.onclick=e=>e.stopPropagation(); sel.onchange=async()=>{
+      const o=cache.orders.find(x=>x.id===sel.dataset.id); if(!o) return; const v=sel.value;
+      let note=null; if(v){ note=prompt(T('سبب التصنيف اليدوي (اختياري):','Reason for the manual class (optional):'),o.receipt_class_note||''); if(note===null){ renderActiveTab(); return; } }
+      const patch=v?{receipt_class_override:v,receipt_class_note:note||null,receipt_class_by:currentUser.id,receipt_class_at:new Date().toISOString()}:{receipt_class_override:null,receipt_class_note:null,receipt_class_by:null,receipt_class_at:null};
+      const {error}=await sb.from('erp_purchase_orders').update(patch).eq('id',o.id);
+      if(error){ toast(T('تعذّر الحفظ: ','Save failed: ')+error.message); renderActiveTab(); return; }
+      toast(T('تم الحفظ ✓','Saved ✓')); await refreshAll(); renderActiveTab(); }; });
+    const fsel=root.querySelector('#ag-filter'); if(fsel) fsel.onchange=()=>{ window.LG_AGING_FILTER=fsel.value; window.renderAging(root); };
     const cb=root.querySelector('#ag-arch'); if(cb) cb.onchange=()=>{ window.LG_AGING_ARCH=cb.checked; window.renderAging(root); };
-    root.querySelector('#exp-aging').onclick=()=>exportToExcel(rows.map(r=>({رقم_الأمر:r.o.po_number,المورد:supplierName(r.o.supplier_id),النوع:r.o.order_type,تاريخ_الطلب:r.o.order_date,موعد_الاحتياج:r.o.need_by_date,تاريخ_الاستلام:r.rcvDate,الحالة:r.o.status,المدة_بالأيام:r.age,التصنيف:r.sla})),'aging_report');
-    root.querySelectorAll('[data-ag]').forEach(b=>{ b.onclick=async()=>{
-      const o=cache.orders.find(x=>x.id===b.dataset.id); if(!o) return; const act=b.dataset.ag; let patch, msg;
-      if(act==='rcv'){ msg=T(`تأكيد أن الأمر ${o.po_number} وصل واستُلم؟\nسيتغيّر حالة الأمر إلى «مُستلم» ويُحتسب مغلقًا (بدون تأخير). التعديل يُسجَّل باسمك في سجل التعديلات.`,`Confirm PO ${o.po_number} has arrived and been received?\nIts status becomes “Received” and it counts as closed (no lateness). The change is logged under your name.`); patch={status:'مُستلم'};
-        if('received_date' in o){ const iso=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10); const dv=prompt(T('تاريخ الاستلام الفعلي (YYYY-MM-DD):','Actual receipt date (YYYY-MM-DD):'),iso); if(dv===null) return; if(dv&&!/^\d{4}-\d{2}-\d{2}$/.test(dv)){ toast(T('صيغة التاريخ غير صحيحة','Invalid date format')); return; } if(dv) patch.received_date=dv; } }
+    root.querySelector('#exp-aging').onclick=()=>exportToExcel(rows.map(r=>({رقم_الأمر:r.o.po_number,المورد:supplierName(r.o.supplier_id),النوع:r.o.order_type,تاريخ_الطلب:r.o.order_date,موعد_الاحتياج:r.o.need_by_date,تاريخ_الاستلام:r.rcvDate,الحالة:r.o.status,المدة_بالأيام:r.age,التصنيف:r.sla,الكمية_المطلوبة:r.ri.orderedQty,الكمية_المستلمة:r.ri.qtyKnown?r.ri.rq:null,نسبة_الاستلام:r.ri.pct!=null?Math.round(r.ri.pct):null})),'aging_report');
+    root.querySelectorAll('[data-ag]').forEach(b=>{ b.onclick=()=>agAct(b.dataset.ag,b.dataset.id); });
+  };
+  async function agAct(act,id){
+      const o=cache.orders.find(x=>x.id===id); if(!o) return; let patch, msg;
+      if(act==='rcv'||act==='sync'){ msg=T(`تأكيد أن الأمر ${o.po_number} وصل واستُلم؟\nسيتغيّر حالة الأمر إلى «مُستلم» ويُحتسب مغلقًا (بدون تأخير). التعديل يُسجَّل باسمك في سجل التعديلات.`,`Confirm PO ${o.po_number} has arrived and been received?\nIts status becomes “Received” and it counts as closed (no lateness). The change is logged under your name.`); { const rr=agingRows().find(x=>x.o.id===o.id); if(act==='rcv'&&rr&&rr.kind==='partial') msg+=T(`\n\n⚠️ مسجّل استلام جزئي فقط${rr.ri.qtyKnown?' ('+Math.round(rr.ri.pct)+'%)':''}. إغلاقه كمستلم يُخفي الجزء المتبقي.`,`\n\n⚠️ Only a partial receipt is recorded${rr.ri.qtyKnown?' ('+Math.round(rr.ri.pct)+'%)':''}. Closing it hides the remaining quantity.`); } patch={status:'مُستلم'};
+        if('received_date' in o){ const iso=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10); const rrd=agingRows().find(x=>x.o.id===o.id); const dv=prompt(T('تاريخ الاستلام الفعلي (YYYY-MM-DD):','Actual receipt date (YYYY-MM-DD):'),(act==='sync'&&rrd&&rrd.rcvDate)||iso); if(dv===null) return; if(dv&&!/^\d{4}-\d{2}-\d{2}$/.test(dv)){ toast(T('صيغة التاريخ غير صحيحة','Invalid date format')); return; } if(dv) patch.received_date=dv; } }
       else if(act==='arch'){ msg=T(`أرشفة الأمر ${o.po_number}؟ يختفي من القوائم المفتوحة ويمكن استرجاعه.`,`Archive PO ${o.po_number}? It leaves open lists and can be restored.`); patch={archived_at:new Date().toISOString(),archived_by:currentUser.id}; }
       else { msg=T(`إلغاء أرشفة الأمر ${o.po_number}؟`,`Unarchive PO ${o.po_number}?`); patch={archived_at:null,archived_by:null}; }
       if(!confirm(msg)) return;
       const {error}=await sb.from('erp_purchase_orders').update(patch).eq('id',o.id);
       if(error){ toast((T('تعذّر الحفظ: ','Save failed: '))+error.message); return; }
       toast(T('تم الحفظ ✓','Saved ✓')); await refreshAll(); renderActiveTab();
-    }; });
-  };
+  }
 
   // ---------- AUDIT LOG v2: readable "what changed", filters, attachments included ----------
-  const AUD_FIELDS={status:['الحالة','Status'],eta_date:['ETA','ETA'],ata_date:['الوصول الفعلي','ATA'],shipped_date:['تاريخ الشحن','Shipped'],customs_cleared_date:['التخليص','Cleared'],received_date:['تاريخ الاستلام','Received date'],need_by_date:['تاريخ الاحتياج','Need-by'],order_date:['تاريخ الطلب','Order date'],notes:['ملاحظات','Notes'],container_contents:['محتوى الحاويات','Container contents'],container_number:['رقم الحاوية','Container #'],tracking_url:['التتبع','Tracking'],shipping_line:['خط الشحن','Shipping line'],total_quantity:['إجمالي الكمية','Total qty'],quantity:['الكمية','Qty'],po_id:['الأمر','PO'],supplier_id:['المورد','Supplier'],amount:['المبلغ','Amount'],due_date:['الاستحقاق','Due'],paid_date:['تاريخ السداد','Paid'],condition_status:['حالة الاستلام','Condition'],archived_at:['الأرشفة','Archived'],received_quantity:['المستلم','Received qty'],discrepancy_notes:['ملاحظات الفروقات','Discrepancy notes']};
+  const AUD_FIELDS={status:['الحالة','Status'],eta_date:['ETA','ETA'],ata_date:['الوصول الفعلي','ATA'],shipped_date:['تاريخ الشحن','Shipped'],customs_cleared_date:['التخليص','Cleared'],received_date:['تاريخ الاستلام','Received date'],need_by_date:['تاريخ الاحتياج','Need-by'],order_date:['تاريخ الطلب','Order date'],notes:['ملاحظات','Notes'],container_contents:['محتوى الحاويات','Container contents'],container_number:['رقم الحاوية','Container #'],tracking_url:['التتبع','Tracking'],transport_mode:['نوع الشحن','Mode'],shipping_line:['خط الشحن','Shipping line'],total_quantity:['إجمالي الكمية','Total qty'],quantity:['الكمية','Qty'],po_id:['الأمر','PO'],supplier_id:['المورد','Supplier'],amount:['المبلغ','Amount'],due_date:['الاستحقاق','Due'],paid_date:['تاريخ السداد','Paid'],condition_status:['حالة الاستلام','Condition'],archived_at:['الأرشفة','Archived'],received_quantity:['المستلم','Received qty'],discrepancy_notes:['ملاحظات الفروقات','Discrepancy notes']};
   const AUD_SKIP=new Set(['updated_at','updated_by','created_at','created_by','id']);
   const audVal=v=>v==null||v===''?'∅':(typeof v==='object'?JSON.stringify(v):String(v));
   const audShort=(v,n)=>{ v=audVal(v); return v.length>n?v.slice(0,n)+'…':v; };
@@ -4847,7 +5044,158 @@ function statusStage(txt){
       if(window.V2.lang==='en'&&typeof chartInstances==='object'){ Object.values(chartInstances).forEach(c=>{ try{ if(c.data&&c.data.labels) c.data.labels=c.data.labels.map(v2Tr); (c.data.datasets||[]).forEach(d=>{ if(d.label) d.label=v2Tr(d.label); }); c.update('none'); }catch(e){} }); }
     }catch(e){ console.error('[v2 enhance]',e); }
   };
-  window.__lgDerive=derive; window.__lgMetrics=metrics; window.__lgPoView=poView; window.__lgStage=k=>ST[k]?{ar:ST[k].ar,en:ST[k].en,c:ST[k].c}:null; window.__lgIsOp=isOp;
+  window.__lgAgingRows=agingRows; window.__lgAgAct=(a,i)=>agAct(a,i); window.__lgDerive=derive; window.__lgMetrics=metrics; window.__lgPoView=poView; window.__lgStage=k=>ST[k]?{ar:ST[k].ar,en:ST[k].en,c:ST[k].c}:null; window.__lgIsOp=isOp;
+})();
+</script>
+<script>/* v2 data-quality layer: yellow ❓ marker + hint on anything unclear or wrong (re-checked on every render / save / hour) */
+(function(){
+'use strict';
+const T=(a,e)=>(window.__T?window.__T(a,e):a);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S=v=>String(v==null?'':v);
+const iso=v=>/^\d{4}-\d{2}-\d{2}/.test(S(v))?S(v).slice(0,10):'';
+const today=()=>new Date().toISOString().slice(0,10);
+const yearOk=d=>{ const y=+d.slice(0,4); return y>=2020&&y<=new Date().getFullYear()+2; };
+const I=(ar,en)=>({ar,en});
+const ws=v=>S(v)!==S(v).trim()||/\s{2,}/.test(S(v));
+// ISO 6346 container number check digit
+function contOk(n){
+  const c=S(n).toUpperCase().replace(/\s+/g,''); if(!/^[A-Z]{3}[UJZR]\d{7}$/.test(c)) return false;
+  const val=ch=>{ if(/\d/.test(ch)) return +ch; let v=ch.charCodeAt(0)-55; v+=Math.floor((v-1)/10); return v; };  // A=10, B=12 ... skipping multiples of 11
+  let sum=0; for(let i=0;i<10;i++) sum+=val(c[i])*Math.pow(2,i);
+  return (sum%11)%10===+c[10];
+}
+const mode=s=>window.__lgMode?window.__lgMode(s):'sea';
+const conts=s=>{ try{ return shipContainerList(s); }catch(e){ return S(s.container_number).split(/[\/,،]/).map(x=>x.trim()).filter(Boolean); } };
+const itemsOf=s=>{ try{ return cache.shipmentItems.filter(i=>i.shipment_id===s.id); }catch(e){ return []; } };
+
+const RULES={
+  shipment(s,ctx){
+    const o=[]; const m=mode(s); const air=m==='air'; const trk=S(s.tracking_url).trim(); const line=S(s.shipping_line).trim();
+    const sh=iso(s.shipped_date),eta=iso(s.eta_date),ata=iso(s.ata_date),cc=iso(s.customs_cleared_date),rc=iso(s.received_date);
+    const cs=conts(s);
+    if(!ctx.live){ const it=itemsOf(s); if(!it.length&&!s.po_id) o.push(I('الشحنة غير مرتبطة بأي أمر شراء','Shipment is not linked to any purchase order')); else if(it.length&&it.every(i=>!(Number(i.quantity)>0))) o.push(I('كميات الأصناف فارغة أو صفر','Item quantities are empty or zero')); }
+    if(!line&&(trk||sh)) o.push(I('شركة الشحن غير محددة','Shipping line / carrier is not set'));
+    if(line&&!trk&&(sh||eta)) o.push(I(air?'رقم AWB غير مسجّل':'رقم البوليصة (B/L) غير مسجّل — لا يمكن التتبع','No '+(air?'AWB':'B/L')+' number — tracking is not possible'));
+    if(trk&&!/^https?:/i.test(trk)){
+      if(!window.trackInfo(line,trk)||!window.trackInfo(line,trk).href) o.push(I('شركة الشحن غير معروفة للنظام — لن يتحول الرقم إلى رابط تتبع','Carrier not recognised — the number will not become a tracking link'));
+      if(air&&window.__lgAwbOk&&window.__lgAwbOk(trk)!==true) o.push(I('رقم AWB غير مطابق للصيغة (3 أرقام + 8 أرقام) أو رقم التحقق خطأ','AWB does not match the format (3+8 digits) or its check digit is wrong'));
+      if(!air&&/^\d{3}-?\d{8}$/.test(trk.replace(/\s/g,''))) o.push(I('الرقم يشبه AWB (جوي) لكن النوع بحري — تأكد من الشركة','Number looks like an AWB (air) but the mode is sea — check the carrier'));
+    }
+    if(!air){ cs.forEach(c=>{ if(!contOk(c)) o.push(I('رقم الحاوية «'+c+'» غير مطابق للصيغة الدولية (4 حروف + 7 أرقام ورقم التحقق)','Container «'+c+'» does not match the ISO format (4 letters + 7 digits + check digit)')); }); if(new Set(cs.map(x=>x.toUpperCase())).size<cs.length) o.push(I('رقم حاوية مكرر داخل الشحنة','Duplicate container number in the shipment')); }
+    else if(cs.length&&cs.some(c=>contOk(c))) o.push(I('شحنة جوية لكن فيها رقم حاوية','Air shipment but it carries a container number'));
+    [['shipped_date',sh],['eta_date',eta],['ata_date',ata],['customs_cleared_date',cc],['received_date',rc]].forEach(([k,v])=>{ if(v&&!yearOk(v)) o.push(I('تاريخ غير منطقي (سنة '+v.slice(0,4)+')','Implausible date (year '+v.slice(0,4)+')')); });
+    if(sh&&eta&&eta<sh) o.push(I('تاريخ الوصول المتوقع قبل تاريخ الشحن','ETA is earlier than the shipping date'));
+    if(sh&&ata&&ata<sh) o.push(I('تاريخ الوصول الفعلي قبل تاريخ الشحن','Actual arrival is earlier than the shipping date'));
+    if(ata&&cc&&cc<ata) o.push(I('التخليص الجمركي قبل الوصول الفعلي','Customs clearance is before actual arrival'));
+    if(cc&&rc&&rc<cc) o.push(I('الاستلام قبل التخليص الجمركي','Receipt is before customs clearance'));
+    if(rc&&!ata&&!air) o.push(I('تاريخ استلام بدون تاريخ وصول فعلي','Received date without an actual arrival date'));
+    if(sh&&sh>today()) o.push(I('تاريخ الشحن في المستقبل','Shipping date is in the future'));
+    if(ata&&ata>today()) o.push(I('تاريخ الوصول الفعلي في المستقبل','Actual arrival is in the future'));
+    if(/مُستلم|مستلم|received/i.test(S(s.status))&&!rc&&!ctx.live) o.push(I('الحالة «مستلم» لكن بدون تاريخ استلام','Status says received but there is no received date'));
+    [['رقم البوليصة',trk],['شركة الشحن',line],['رقم الحاوية',S(s.container_number)]].forEach(([n,v])=>{ if(v&&ws(v)) o.push(I('مسافات زائدة في «'+n+'»','Extra spaces in «'+n+'»')); });
+    return o;
+  },
+  order(p,ctx){
+    const o=[];
+    if(!S(p.po_number).trim()) o.push(I('رقم الأمر فارغ','PO number is empty'));
+    if(!p.supplier_id) o.push(I('الأمر بدون مورد','Order has no supplier'));
+    const od=iso(p.order_date),nb=iso(p.need_by_date);
+    if(!od) o.push(I('تاريخ الأمر غير مسجّل','Order date is missing')); else if(!yearOk(od)) o.push(I('تاريخ الأمر غير منطقي','Order date is implausible'));
+    if(od&&nb&&nb<od) o.push(I('موعد الحاجة قبل تاريخ الأمر','Need-by date is before the order date'));
+    if(p.currency&&p.currency!=='SAR'&&!(Number(p.exchange_rate_to_sar)>0)) o.push(I('عملة أجنبية بدون سعر صرف','Foreign currency without an exchange rate'));
+    if(Number(p.exchange_rate_to_sar)<0) o.push(I('سعر الصرف سالب','Negative exchange rate'));
+    if(!ctx.live&&!/ملغ|cancel/i.test(S(p.status))){ try{ const n=cache.lines.filter(l=>l.po_id===p.id||l.order_id===p.id).length; if(!n) o.push(I('الأمر بدون أي بنود/أصناف','Order has no line items')); }catch(e){} }
+    if(ws(p.po_number)) o.push(I('مسافات زائدة في رقم الأمر','Extra spaces in the PO number'));
+    return o;
+  },
+  payment(p){
+    const o=[]; const paid=/حُوّل|مُحوَّل|محول|paid|transferred/i.test(S(p.status)); const dd=iso(p.due_date),td=iso(p.transferred_date);
+    if(!(Number(p.amount)>0)) o.push(I('المبلغ فارغ أو صفر أو سالب','Amount is empty, zero or negative'));
+    if(!dd) o.push(I('تاريخ الاستحقاق غير مسجّل','Due date is missing')); else if(!yearOk(dd)) o.push(I('تاريخ الاستحقاق غير منطقي','Due date is implausible'));
+    if(paid&&!td) o.push(I('الحالة «مُحوَّلة» بدون تاريخ تحويل','Status is transferred but there is no transfer date'));
+    if(!paid&&td) o.push(I('فيه تاريخ تحويل لكن الحالة ليست «مُحوَّلة»','Transfer date set but status is not transferred'));
+    if(td&&td>today()) o.push(I('تاريخ التحويل في المستقبل','Transfer date is in the future'));
+    if(!p.po_id&&!p.supplier_id) o.push(I('دفعة غير مرتبطة بأمر ولا مورد','Payment is linked to neither an order nor a supplier'));
+    return o;
+  },
+  receipt(r,ctx){
+    const o=[]; const rd=iso(r.received_date);
+    if(!r.shipment_id&&!ctx.live) o.push(I('الاستلام غير مرتبط بشحنة','Receipt is not linked to a shipment'));
+    if(!rd) o.push(I('تاريخ الاستلام غير مسجّل','Received date is missing')); else { if(!yearOk(rd)) o.push(I('تاريخ الاستلام غير منطقي','Received date is implausible')); if(rd>today()) o.push(I('تاريخ الاستلام في المستقبل','Received date is in the future')); }
+    if(!S(r.warehouse_location).trim()) o.push(I('موقع التخزين غير محدد','Warehouse location is not set'));
+    if(!S(r.received_by_name).trim()) o.push(I('اسم المستلم غير مسجّل','Receiver name is missing'));
+    if(/ناقص|تالف|فرق|جزئي|damag|short|partial/i.test(S(r.status)+' '+S(r.condition_status))&&!S(r.discrepancy_notes||r.notes).trim()) o.push(I('فروقات/تلف بدون شرح في الملاحظات','Discrepancy/damage without an explanation in the notes'));
+    return o;
+  },
+  supplier(s,ctx){
+    const o=[]; const nm=S(s.name).trim();
+    if(!nm) o.push(I('اسم المورد فارغ','Supplier name is empty'));
+    if(ws(s.name)) o.push(I('مسافات زائدة في اسم المورد','Extra spaces in the supplier name'));
+    if(!S(s.country).trim()) o.push(I('بلد المورد غير مسجّل','Supplier country is missing'));
+    const lt=Number(s.lead_time_days); if(S(s.lead_time_days)!==''&&(!(lt>0)||lt>365)) o.push(I('مدة التوريد غير منطقية','Lead time is implausible'));
+    const norm=x=>S(x).toLowerCase().replace(/\b(co|ltd|limited|company|llc|inc|corp|شركة|المحدودة)\b\.?/g,'').replace(/[^a-z0-9؀-ۿ]/g,'');
+    try{ if(nm&&cache.suppliers.some(x=>x.id!==s.id&&norm(x.name)===norm(nm)&&norm(nm))) o.push(I('اسم المورد مكرر أو مشابه جدًا لمورد آخر','Supplier name duplicates or closely matches another supplier')); }catch(e){}
+    return o;
+  }
+};
+const KIND={ 'edit-ship':['shipment','shipments'], 'edit-order':['order','orders'], 'edit-pay':['payment','payments'], 'edit-wh':['receipt','warehouseReceipts'], 'edit-sup':['supplier','suppliers'] };
+function issues(kind,rec,ctx){ try{ return (RULES[kind]||(()=>[]))(rec||{},ctx||{}); }catch(e){ console.warn('[v2 dq]',kind,e); return []; } }
+window.__dq={issues,contOk,RULES};
+const hint=l=>l.map(i=>'• '+T(i.ar,i.en)).join('\n');
+const badge=l=>`<span class="dq-q" tabindex="0" role="button" data-dq="${esc(hint(l))}" title="${esc(hint(l))}">❓<i>${l.length}</i></span>`;
+
+// ---- table decoration ----
+let busy=false, total=0;
+function decorate(){
+  if(busy) return; busy=true;
+  try{
+    const root=document.getElementById('tab-content'); if(!root) return;
+    root.querySelectorAll('.dq-q,.dq-sum').forEach(e=>e.remove()); root.querySelectorAll('tr.dq-row').forEach(r=>r.classList.remove('dq-row'));
+    let n=0;
+    root.querySelectorAll('button[data-act^="edit-"]').forEach(btn=>{
+      const k=KIND[btn.dataset.act]; if(!k) return; const rec=(cache[k[1]]||[]).find(x=>x.id===btn.dataset.id); if(!rec) return;
+      const l=issues(k[0],rec,{}); if(!l.length) return;
+      n++; const tr=btn.closest('tr'); if(tr) tr.classList.add('dq-row');
+      btn.insertAdjacentHTML('beforebegin',badge(l)+' ');
+    });
+    total=n;
+    const tb=root.querySelector('.toolbar');
+    if(tb&&n){ tb.insertAdjacentHTML('afterbegin',`<button class="btn small dq-sum" type="button" title="${esc(T('إظهار السجلات التي عليها علامة ❓ فقط','Show only records flagged with ❓'))}">❓ ${n} ${T('ملاحظة على البيانات','data notes')}</button>`); const b=tb.querySelector('.dq-sum'); b.onclick=()=>{ document.body.classList.toggle('dq-only'); b.classList.toggle('on',document.body.classList.contains('dq-only')); }; }
+    else document.body.classList.remove('dq-only');
+  } finally { busy=false; }
+}
+let tmr=null; const sched=()=>{ clearTimeout(tmr); tmr=setTimeout(decorate,120); };
+const host=document.getElementById('tab-content');
+if(host) new MutationObserver(m=>{ if(busy) return; if(m.every(x=>[...x.addedNodes,...x.removedNodes].every(nd=>nd.nodeType!==1||nd.classList.contains('dq-q')||nd.classList.contains('dq-sum')||nd.tagName==='I'))) return; sched(); }).observe(host,{childList:true,subtree:true});
+document.addEventListener('click',e=>{
+  const q=e.target.closest&&e.target.closest('.dq-q'); document.querySelectorAll('.dq-pop').forEach(p=>p.remove());
+  if(!q) return; e.stopPropagation();
+  const r=q.getBoundingClientRect(); const p=document.createElement('div'); p.className='dq-pop'; p.innerHTML='<b>❓ '+esc(T('ملاحظات على هذا السجل','Notes on this record'))+'</b><br>'+esc(q.dataset.dq).replace(/\n/g,'<br>');
+  document.body.appendChild(p); const w=Math.min(340,window.innerWidth-16); p.style.width=w+'px'; p.style.top=(window.scrollY+r.bottom+6)+'px'; p.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+window.scrollX-w/2))+'px';
+},true);
+
+// ---- live check inside forms ----
+const FORMS=[['#s-shipping_line','shipment','s-'],['#su-name','supplier','su-'],['#p-amount','payment','p-'],['#f-po_number','order','f-'],['#wh-shipment_id','receipt','wh-']];
+function liveCheck(modal,kind,pre){
+  const rec={}; modal.querySelectorAll('input[id^="'+pre+'"],select[id^="'+pre+'"],textarea[id^="'+pre+'"]').forEach(el=>{ rec[el.id.slice(pre.length)]=el.value; });
+  if(kind==='shipment'){ const cs=[...modal.querySelectorAll('.sc-num')].map(x=>x.value.trim()).filter(Boolean); rec.container_number=cs.join(' / '); rec.__cs=cs; rec.transport_mode=modal.dataset.trMode||undefined; }
+  if(kind==='supplier'){ const id=(window.__dqEditing||{}).id; rec.id=id; }
+  let l; if(kind==='shipment'){ const s=Object.assign({},rec); s.id='__live'; const save=conts; l=issues(kind,s,{live:true}); } else l=issues(kind,rec,{live:true});
+  let box=modal.querySelector('.dq-live'); if(!box){ box=document.createElement('div'); box.className='dq-live'; const btn=modal.querySelector('[id^="save-"]'); (btn?btn.closest('.row')||btn.parentNode:modal).insertAdjacentElement('beforebegin',box); }
+  box.style.display=l.length?'':'none'; box.innerHTML=l.length?`<b>❓ ${esc(T('تنبيه قبل الحفظ — راجع البيانات التالية (لن يمنع الحفظ):','Check before saving — please review (this does not block saving):'))}</b><ul>${l.map(i=>'<li>'+esc(T(i.ar,i.en))+'</li>').join('')}</ul>`:'';
+}
+function wireForm(){
+  const modal=document.querySelector('#modal-root .modal'); if(!modal||modal.dataset.dq) return;
+  const f=FORMS.find(x=>modal.querySelector(x[0])); if(!f) return; modal.dataset.dq='1';
+  const run=()=>{ try{ liveCheck(modal,f[1],f[2]); }catch(e){ console.warn('[v2 dq live]',e); } };
+  modal.addEventListener('input',()=>{ clearTimeout(modal.__t); modal.__t=setTimeout(run,200); }); modal.addEventListener('change',run); setTimeout(run,250);
+}
+const mr=document.getElementById('modal-root'); if(mr) new MutationObserver(()=>{ if(mr.querySelector('.modal')&&!mr.querySelector('.modal').dataset.dq) setTimeout(wireForm,30); }).observe(mr,{childList:true});
+
+// ---- hourly re-check: reload data and re-validate (never while a form is open) ----
+setInterval(async()=>{ try{ if(document.querySelector('#modal-root .modal')||typeof currentProfile==='undefined'||!currentProfile) return; await refreshAll(); renderActiveTab(); window.__dqLast=new Date(); }catch(e){ console.warn('[v2 dq hourly]',e); } },60*60*1000);
+window.__dqLast=new Date(); window.__dqRun=decorate;
 })();
 </script>
 <script>/* ===== v2 ACTIONS: searchable pickers (receiving form), quick-preview popups, notices/e-mail drafts, owner-only notes =====
@@ -4958,7 +5306,8 @@ function statusStage(txt){
       [T('المرحلة','Stage'),stageChip(d.key)+(d.late?` ${badge('bad',T(`متأخرة ${-d.etaDays} يوم عن ETA`,`${-d.etaDays}d past ETA`))}`:d.near?` ${badge('warn',T(`تصل بعد ${d.etaDays} يوم`,`arrives in ${d.etaDays}d`))}`:'')],
       [T('الحالة (نص)','Status text'),esc(s.status||'—')],
       [T('شركة الشحن','Carrier'),esc(s.shipping_line||'—')],
-      [T('البوليصة / التتبع','B/L / tracking'),esc(s.tracking_url||'—')],
+      [T('نوع الشحن','Mode'),(window.__lgMode&&window.__lgMode(s)==='air')?'✈️ '+T('جوي','Air'):'🚢 '+T('بحري','Sea')],
+      [T('البوليصة / التتبع','B/L / tracking'),(typeof trackCell==='function'?trackCell(s):esc(s.tracking_url||'—'))],
       [T('الموردون','Suppliers'),esc(shipSupplierNames(s).join('، ')||'—')],
       [T('الكمية الإجمالية','Total qty'),fmtNum(shipTotalQty(s))],
     ];
@@ -4978,8 +5327,9 @@ function statusStage(txt){
     const seed=d.key==='sea'&&d.late?'ship_late':(d.flags.some(f=>f.k==='wh'||f.k==='rcpartial')?'ship_wh':(op.length?'ship_check':'generic'));
     return {kind:'shipment',id:s.id,title,icon:'🚢',rows,sections,flags,summary,seed,team:seed==='ship_wh'?'warehouse':'procurement',ctx:{late:d.late?-d.etaDays:0}};
   }
+  function agRowOf(o){ try{ return (window.__lgAgingRows()||[]).find(x=>x.o.id===o.id)||null; }catch(e){ return null; } }
   function orderFacts(o){
-    const v=window.__lgPoView(o), ships=cache.shipments.filter(x=>shipPoIds(x).includes(o.id));
+    const v=window.__lgPoView(o), ag=agRowOf(o), ships=cache.shipments.filter(x=>shipPoIds(x).includes(o.id));
     const pays=cache.payments.filter(p=>p.po_id===o.id);
     const rcIds=new Set(cache.warehouseReceipts.filter(r=>receiptPoIds(r).includes(o.id)).map(r=>r.id));
     const rcs=cache.warehouseReceipts.filter(r=>rcIds.has(r.id));
@@ -4989,6 +5339,7 @@ function statusStage(txt){
       [T('المرحلة','Stage'),v.cancelled?badge('bad',T('ملغى','Cancelled')):(v.archived?badge('info',T('مؤرشف','Archived')):stageChip(v.key))],
       [T('حالة الأمر (يدوية)','Order status (manual)'),esc(o.status||'—')],[T('تاريخ الطلب','Order date'),fd(o.order_date)],[T('الاحتياج','Need by'),fd(o.need_by_date)],
       [T('الإجمالي','Total'),o.total_sar!=null?`${fmtNum(o.total_sar)} SAR`:'—']];
+    if(ag){ rows.splice(3,0,[T('تصنيف الاستلام','Receiving class'),`<span class="badge ${ag.cls}">${esc(ag.sla)}</span>`],[T('المستلم من الكمية','Received qty'),ag.ri.qtyKnown?`<span dir="ltr" style="unicode-bidi:isolate">${fmtNum(ag.ri.rq)} / ${fmtNum(ag.ri.orderedQty)} (${Math.round(ag.ri.pct)}%)</span>`:'—']); if(ag.kind==='arrived') flags.push({text:T('وصل بدون استلام مسجّل في المستودع','Arrived, no warehouse receipt recorded'),op:true}); }
     const sections=[
       {title:T('الشحنات','Shipments'),html:ships.length?ships.map(s=>{ const d=window.__lgDerive(s); return `<div>${link('shipment',s.id,shipLabel(s))} ${stageChip(d.key)}${d.late?' '+badge('bad',T(`+${-d.etaDays}ي`,`+${-d.etaDays}d`)):''}</div>`; }).join(''):`<span class="muted">${T('لا شحنات','No shipments')}</span>`},
       {title:T('الدفعات','Payments'),html:pays.length?pays.map(p=>{ const od=p.status!=='مُحوَّلة'&&p.due_date&&dayDiff(dd(p.due_date),todayD())>0; return `<div>${link('payment',p.id,`#${p.payment_seq||''} ${fmtNum(p.amount)} ${p.currency||''}`)} <span class="muted">${T('استحقاق','due')} ${fd(p.due_date)}</span> ${badge(p.status==='مُحوَّلة'?'ok':od?'bad':'info',p.status||'—')}</div>`; }).join(''):`<span class="muted">${T('لا دفعات','No payments')}</span>`},
@@ -4996,7 +5347,9 @@ function statusStage(txt){
     if(o.notes) sections.push({title:T('ملاحظات','Notes'),html:`<div class="pv-notes">${esc(o.notes)}</div>`});
     const title=T('أمر شراء ','PO ')+(o.po_number||T('(بلا رقم)','(no number)'));
     const summary=[`${T('الأمر','PO')}: ${o.po_number||'—'}`,`${T('المورد','Supplier')}: ${supplierName(o.supplier_id)}`,`${T('حالة الأمر','Status')}: ${o.status||'—'}`,`${T('الاحتياج','Need by')}: ${o.need_by_date?fmtDate(o.need_by_date):'—'}`,`${T('الشحنات','Shipments')}: ${ships.length}`,...(flags.length?[`${T('ملاحظات النظام','System flags')}: ${flags.map(f=>f.text).join('؛ ')}`]:[])];
-    return {kind:'order',id:o.id,title,icon:'📄',rows,sections,flags,summary,seed:'order_check',team:'procurement',ctx:{}};
+    if(ag) summary.splice(3,0,`${T('تصنيف الاستلام','Receiving class')}: ${ag.sla}`,...(ag.ri.qtyKnown?[`${T('المستلم من الكمية','Received qty')}: ${fmtNum(ag.ri.rq)} / ${fmtNum(ag.ri.orderedQty)} (${Math.round(ag.ri.pct)}%)`]:[]));
+    const seed=!ag?'order_check':ag.kind==='arrived'?'order_arrived':(ag.kind==='partial'&&ag.lateDays>0)?'order_partial':(ag.kind==='none'&&ag.lateDays>0)?'order_late':'order_check';
+    return {kind:'order',id:o.id,title,icon:'📄',rows,sections,flags,summary,seed,team:'procurement',ctx:{late:ag?ag.lateDays:0},sync:!!(ag&&ag.sync)};
   }
   function payFacts(p){
     const o=cache.orders.find(x=>x.id===p.po_id), done=p.status==='مُحوَّلة';
@@ -5062,7 +5415,9 @@ function statusStage(txt){
       <div class="pv-add"><textarea id="pv-note" rows="2" placeholder="${T('اكتب ملاحظة خاصة بهذا السجل…','Write a private note about this record…')}"></textarea><button type="button" class="btn small" id="pv-save">${T('حفظ ملاحظة','Save note')}</button></div></div>`;
   }
   function previewView(f){
+    const canSync=f.sync&&(()=>{ try{ return ['owner','editor'].includes(currentProfile.role); }catch(e){ return false; } })();
     const html=`<div class="pv-head"><span class="pv-ic">${f.icon}</span><div><div class="pv-k">${esc(T(...KIND_LABEL[f.kind]))}</div><h3>${esc(f.title)}</h3></div></div>
+      ${canSync?`<div class="pv-warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>${T('الاستلام مكتمل لكن حالة الأمر لم تُحدَّث.','Fully received, but the order status is not updated.')}</span><button type="button" class="btn small primary" id="pv-sync">🔄 ${T('تحديث الحالة إلى مُستلم','Set status: Received')}</button></div>`:''}
       ${f.flags.length?`<div class="pv-flags">${f.flags.map(x=>`<span class="flag-chip${x.op?'':' data'}">${esc(x.text)}</span>`).join(' ')}</div>`:''}
       <dl class="pv-grid">${f.rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
       ${f.sections.map(s=>`<div class="pv-sec"><div class="pv-h">${esc(s.title)}</div>${s.html}</div>`).join('')}
@@ -5072,6 +5427,7 @@ function statusStage(txt){
       box.querySelector('#pv-close').onclick=closeAll;
       box.querySelector('#pv-open').onclick=()=>{ const r=recOf(f.kind,f.id); closeAll(); ({shipment:'openShipmentModal',order:'openOrderModal',payment:'openPaymentModal',receipt:'openWarehouseReceiptModal'}[f.kind]&&window[({shipment:'openShipmentModal',order:'openOrderModal',payment:'openPaymentModal',receipt:'openWarehouseReceiptModal'})[f.kind]](r)); };
       const nb=box.querySelector('#pv-notify'); if(nb) nb.onclick=()=>show(composeView(f));
+      const sy=box.querySelector('#pv-sync'); if(sy) sy.onclick=async()=>{ closeAll(); await window.__lgAgAct('sync',f.id); };
       const sv=box.querySelector('#pv-save'); if(sv) sv.onclick=async()=>{
         const t=box.querySelector('#pv-note'); const v=t.value.trim(); if(!v) return; sv.disabled=true;
         try{ await Notes.add({entity_type:f.kind,entity_id:f.id,note_type:'note',body:v}); toast(T('تم حفظ الملاحظة ✓','Note saved ✓')); show(previewView(f),false); stack[stack.length-1]=previewView(f); }
@@ -5091,6 +5447,10 @@ function statusStage(txt){
     ship_wh:{l:['شحنة بانتظار الاستلام','Shipment awaiting receiving'],t:'warehouse',s:()=>T('الشحنة مُخلَّصة أو مستلمة جزئيًا. نرجو تأكيد موعد الاستلام الكامل وتسجيله في النظام.','The shipment is cleared or partially received. Please confirm the full receiving date and record it in the system.')},
     ship_check:{l:['شحنة تحتاج مراجعة','Shipment needs review'],t:'procurement',s:()=>T('هذه الشحنة عليها ملاحظات في النظام (أدناه). نرجو المراجعة وتحديث البيانات.','This shipment has system flags (below). Please review and update the data.')},
     order_check:{l:['أمر شراء للمراجعة','Order for review'],t:'procurement',s:()=>T('نرجو مراجعة هذا الأمر وإفادتنا بالموقف.','Please review this order and update us on its status.')},
+    order_arrived:{l:['وصل بدون استلام مسجّل','Arrived — no receipt recorded'],t:'procurement',s:()=>T('هذا الأمر وصل (أو شحناته وصلت) ولا يوجد استلام مستودع مسجّل له. نرجو التأكد مع المستودع من الاستلام الفعلي وتسجيله بالكميات في النظام.','This order (or its shipments) has arrived but no warehouse receipt is recorded. Please confirm the actual receipt with the warehouse and make sure it is recorded with quantities.')},
+    order_arrived_batch:{l:['أوامر وصلت بدون استلام مسجّل','Orders arrived — no receipt recorded'],t:'procurement',s:()=>T('الأوامر التالية وصلت ولا يوجد لها استلام مستودع مسجّل. نرجو التنسيق مع المستودع لتسجيل الاستلام بالكميات، وإفادتنا بالموقف.','The orders below have arrived but have no warehouse receipt recorded. Please coordinate with the warehouse so receipts are recorded with quantities, and update us.')},
+    order_partial:{l:['استلام جزئي والباقي متأخر','Partial receipt — remainder late'],t:'procurement',s:c=>T(`استُلم جزء من هذا الأمر والباقي متأخر ${c.late} يوم عن موعد الاحتياج. نرجو التواصل مع المورد وتأكيد موعد توريد الباقي.`,`Part of this order was received and the remainder is ${c.late} day(s) past need-by. Please contact the supplier and confirm when the rest will be delivered.`)},
+    order_late:{l:['أمر متأخر ولم يُستلم','Late order — nothing received'],t:'procurement',s:c=>T(`هذا الأمر متأخر ${c.late} يوم عن موعد الاحتياج ولم يُستلم منه شيء. نرجو التواصل مع المورد وإفادتنا بالموقف وتاريخ التوريد.`,`This order is ${c.late} day(s) past need-by and nothing has been received. Please contact the supplier and update us on status and delivery date.`)},
     generic:{l:['مراجعة وإفادة','Please review'],t:'procurement',s:()=>T('نرجو المراجعة والإفادة.','Please review and get back to us.')}
   };
   const emails=()=>{ try{ return JSON.parse(LS.get('ezz_notify_emails','{}')); }catch(e){ return {}; } };
@@ -5099,7 +5459,7 @@ function statusStage(txt){
     let team=f.team, seedKey=f.seed, dirty=false;
     const body=()=>{ const sd=SEEDS[seedKey]||SEEDS.generic;
       return `${T('السلام عليكم','Hello')} ${teamLabel(team)},\n\n${T('بخصوص','Regarding')}: ${f.title}\n${f.summary.map(x=>x.startsWith('•')?x:'- '+x).join('\n')}\n\n${T('المطلوب','Requested')}: ${sd.s(f.ctx||{})}\n\n${T('شكرًا،','Thanks,')}\n${me}`; };
-    const subj=()=>`${(SEEDS[seedKey]||SEEDS.generic).l[V2.lang==='en'?1:0]} — ${f.title}`;
+    const subj=()=>f.ids?f.title:`${(SEEDS[seedKey]||SEEDS.generic).l[V2.lang==='en'?1:0]} — ${f.title}`;
     const html=`<div class="pv-head"><span class="pv-ic">📣</span><div><div class="pv-k">${T('تنويه / إيميل','Notice / e-mail')}</div><h3>${esc(f.title)}</h3></div></div>
       <div class="pv-warn">${T('النظام لا يرسل بريدًا تلقائيًا: «فتح في البريد» يجهّز مسودة في برنامج بريدك لتراجعها وترسلها أنت، أو انسخ النص.','The system does not send e-mail by itself: “Open in mail” prepares a draft in your mail program for you to review and send, or copy the text.')}</div>
       <div class="field"><label>${T('إلى فريق','To team')}</label><div class="pv-teams">${TEAMS.map(([k,l])=>`<button type="button" class="btn small pv-team${k===team?' on':''}" data-t="${k}">${esc(T(...l))}</button>`).join('')}</div></div>
@@ -5124,7 +5484,7 @@ function statusStage(txt){
       };
       $('#nt-log').onclick=async()=>{
         remember(); const b=$('#nt-log'); b.disabled=true;
-        try{ await Notes.add({entity_type:f.kind,entity_id:f.id,note_type:'notice',subject:sj.value,body:bd.value,recipients:to.value.trim()||teamLabel(team)}); toast(T('سُجّل التنويه ✓','Notice logged ✓')); stack.pop(); stack[stack.length-1]=previewView(f); show(stack[stack.length-1],false); }
+        try{ for(const id of (f.ids||[f.id])) await Notes.add({entity_type:f.kind,entity_id:id,note_type:'notice',subject:sj.value,body:bd.value,recipients:to.value.trim()||teamLabel(team)}); toast(T('سُجّل التنويه ✓','Notice logged ✓')); if(f.ids){ closeAll(); } else { stack.pop(); stack[stack.length-1]=previewView(f); show(stack[stack.length-1],false); } }
         catch(e){ b.disabled=false; toast(T('تعذّر التسجيل: ','Could not log: ')+(e.message||e)); } };
     }};
   }
@@ -5133,6 +5493,15 @@ function statusStage(txt){
   // 5) WIRING
   // =====================================================================
   window.LGPreview=openPreview;
+  window.LGNotifyOrders=async function(ids,mode){
+    if(!isOwner()) return; await Notes.init();
+    const fs=ids.map(id=>{ const o=cache.orders.find(x=>x.id===id); return o?orderFacts(o):null; }).filter(Boolean); if(!fs.length) return;
+    if(fs.length===1&&mode!=='arrived'){ show(composeView(fs[0])); return; }
+    const f={kind:'order',id:fs[0].id,ids:fs.map(x=>x.id),icon:'📣',rows:[],sections:[],flags:[],seed:mode==='arrived'?'order_arrived_batch':'generic',team:'procurement',ctx:{},
+      title:T(`أوامر وصلت بدون استلام مسجّل (${fs.length})`,`Orders arrived — no receipt recorded (${fs.length})`),
+      summary:fs.map(x=>{ const o=cache.orders.find(y=>y.id===x.id); return `• ${T('أمر','PO')} ${o.po_number||'—'} — ${supplierName(o.supplier_id)} — ${o.status}`; })};
+    show(composeView(f));
+  };
   document.addEventListener('click',e=>{
     const el=e.target.closest('[data-pv]'); if(!el) return;
     const inner=e.target.closest('button,a,input,select,textarea,label'); if(inner&&inner!==el&&!el.classList.contains('pv-link')) return;
@@ -5166,7 +5535,21 @@ function statusStage(txt){
   new MutationObserver(()=>{ if(document.querySelector('#modal-root #wh-shipment_id:not([data-pk])')) enhanceReceiptModal(); }).observe(document.getElementById('modal-root')||document.body,{childList:true,subtree:true});
 
   const _render=window.renderActiveTab;
-  window.renderActiveTab=function(){ _render.apply(this,arguments); try{ addRowButtons(document.getElementById('tab-content')); }catch(e){ console.warn('[v2 actions rows]',e); } };
+  function receiptQualityStrip(root){
+    if(!root||activeTab!=='warehouse_receipts'||root.querySelector('.rq-strip')) return;
+    const rcs=cache.warehouseReceipts, total=rcs.length;
+    const good=rcs.filter(r=>receiptPoIds(r).length>0&&receiptLinesFor(r.id).some(l=>Number(l.received_quantity)>0)).length;
+    const pct=total?Math.round(good/total*100):100;
+    let arrived=[]; try{ arrived=(window.__lgAgingRows()||[]).filter(r=>r.kind==='arrived'); }catch(e){}
+    const div=document.createElement('div'); div.className='rq-strip card';
+    div.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center">
+      <div><div class="muted" style="font-size:11.5px;font-weight:600">${T('جودة ربط الاستلام (مربوط بأمر وبكميات)','Receipt linkage quality (linked to an order, with quantities)')}</div><div style="font-size:22px;font-weight:800;color:${pct===100?'var(--success)':'var(--warn)'}">${pct}% <span class="muted" style="font-size:12px;font-weight:600">(${good}/${total})</span></div></div>
+      <div><div class="muted" style="font-size:11.5px;font-weight:600">${T('أوامر وصلت ولا يوجد لها استلام مسجّل','Orders arrived with no receipt recorded')}</div><div style="font-size:22px;font-weight:800;color:${arrived.length?'var(--danger)':'var(--success)'}">${arrived.length}${arrived.length?` <button type="button" class="btn small" id="rq-go" style="vertical-align:middle">${T('عرض في تقرير التقادم','Show in aging report')}</button>`:''}</div>${arrived.length?`<div class="muted" style="font-size:12px;margin-top:2px">${esc(arrived.slice(0,8).map(r=>r.o.po_number).join('، '))}${arrived.length>8?' …':''}</div>`:''}</div>
+    </div>`;
+    root.prepend(div);
+    const go=div.querySelector('#rq-go'); if(go) go.onclick=()=>{ window.LG_AGING_FILTER='arrived'; activeTab='aging'; renderTabs(); renderActiveTab(); };
+  }
+  window.renderActiveTab=function(){ _render.apply(this,arguments); try{ const r=document.getElementById('tab-content'); addRowButtons(r); receiptQualityStrip(r); }catch(e){ console.warn('[v2 actions rows]',e); } };
 })();
 
 /* post-load guard: if the original boot already rendered before v2 hooks were installed */
