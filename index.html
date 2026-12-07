@@ -537,7 +537,7 @@ function emailFor(input){
 let currentUser = null;
 let currentProfile = null;
 let activeTab = 'dashboard';
-let cache = { suppliers:[], orders:[], lines:[], payments:[], shipments:[], shipmentItems:[], shipmentContainers:[], season:[], profiles:[], audit:[], attachments:[], samples:[], warehouseReceipts:[], warehouseReceiptLines:[], warehouseReceiptPos:[], paymentComments:[], financePayments:[], backupLog:[] };
+let cache = { inbound:[], suppliers:[], orders:[], lines:[], payments:[], shipments:[], shipmentItems:[], shipmentContainers:[], season:[], profiles:[], audit:[], attachments:[], samples:[], warehouseReceipts:[], warehouseReceiptLines:[], warehouseReceiptPos:[], paymentComments:[], financePayments:[], backupLog:[] };
 let chartInstances = {};
 let selectedOrderIds = new Set();
 let dashFilter = { from:'', to:'', supplier:'', category:'' };
@@ -641,6 +641,13 @@ async function refreshAll(){
     cache.paymentComments = pc.data || [];
     return;
   }
+  // مشاهد التسويق: لا يقرأ أي جدول مباشرة — فقط الشحنات القادمة عبر دالة آمنة
+  if (role === 'marketing_viewer') {
+    const ib = await sb.rpc('erp_inbound_view');
+    if (ib.error) toast('تعذّر تحميل الشحنات القادمة: ' + ib.error.message);
+    cache.inbound = Array.isArray(ib.data) ? ib.data : [];
+    return;
+  }
   const isOwner = role === 'owner';
   const empty = Promise.resolve({ data: [] });
   const [s,o,l,p,sh,sp,pr,au,at,sm,wr,wl,pc,si,sc,bl,wp] = await Promise.all([
@@ -679,6 +686,9 @@ async function refreshAll(){
   cache.warehouseReceiptLines = wl.data||[];
   cache.warehouseReceiptPos = wp.data||[];
   cache.paymentComments = pc.data||[];
+  if (isOwner) { // المالك يرى نفس شاشة مشاهد التسويق للمراجعة
+    try { const ib = await sb.rpc('erp_inbound_view'); cache.inbound = Array.isArray(ib.data) ? ib.data : []; } catch(e) { cache.inbound = []; }
+  }
 }
 
 function supplierName(id){ const s = cache.suppliers.find(x=>x.id===id); return s ? s.name : '—'; }
@@ -830,6 +840,7 @@ const TAB_DEFS = [
   {id:'aging', label:'تقادم الأوامر', icon:'⏱️', roles:ALL_OPS},
   {id:'payments', label:'الدفعات', icon:'💰', roles:ALL_OPS},
   {id:'shipments', label:'الشحنات', icon:'🚢', roles:[...ALL_OPS,'warehouse']},
+  {id:'inbound', label:'الشحنات القادمة', icon:'🛳️', roles:['marketing_viewer','owner']},
   {id:'season', label:'خطة الموسم', icon:'📅', roles:ALL_OPS},
   {id:'suppliers', label:'الموردون', icon:'🏭', roles:ALL_OPS},
   {id:'samples', label:'العينات', icon:'🧪', roles:ALL_OPS},
@@ -839,7 +850,7 @@ const TAB_DEFS = [
   {id:'users', label:'المستخدمون', icon:'👥', roles:['owner']},
   {id:'backup', label:'النسخ الاحتياطي', icon:'💾', roles:['owner']},
 ];
-const ROLE_LABELS = {owner:'المالك', editor:'محرر', data_entry:'مُدخل بيانات', finance:'المالية', viewer:'مشاهد', warehouse:'المستودع', pending:'قيد المراجعة'};
+const ROLE_LABELS = {owner:'المالك', editor:'محرر', data_entry:'مُدخل بيانات', finance:'المالية', viewer:'مشاهد', warehouse:'المستودع', marketing_viewer:'مشاهد التسويق', pending:'قيد المراجعة'};
 function escHtml(v){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function renderTabs(){
@@ -881,6 +892,7 @@ function renderActiveTab(){
     aging: renderAging,
     payments: renderPayments,
     finance_payments: renderFinancePayments,
+    inbound: renderInbound,
     shipments: renderShipments,
     season: renderSeason,
     suppliers: renderSuppliers,
@@ -2187,6 +2199,89 @@ function wireCommentsBlock(root, paymentId, rerender){
     if (error) { toast('خطأ: '+error.message); return; }
     toast('تمت إضافة التعليق'); await refreshAll(); rerender();
   };
+}
+
+
+// ============================================================
+// الشحنات القادمة — عرض فقط (مشاهد التسويق + المالك للمراجعة). مصدر البيانات: erp_inbound_view() فقط
+// ============================================================
+let inFilter = { q:'', st:'open' };
+function inboundStatusText(s){ return String(s||'').replace('اليحر','البحر').trim(); }
+function inboundStage(r){
+  if (r.warehouse_received_date) return { k:'received', cls:'ok', t:'مستلمة في المستودع' };
+  if (r.shipment_received_date) return { k:'received', cls:'ok', t:'مستلمة (بانتظار تسجيل المستودع)' };
+  if (r.customs_cleared_date) return { k:'cleared', cls:'warn', t:'مُخلَّصة — في طريقها للمستودع' };
+  if (r.ata_date) return { k:'arrived', cls:'warn', t:'وصلت — بانتظار التخليص' };
+  if (r.shipped_date) return { k:'transit', cls:'warn', t:'في الطريق' };
+  return { k:'pre', cls:'bad', t:'قبل الشحن' };
+}
+function inboundLateDays(r){
+  if (r.warehouse_received_date || r.shipment_received_date || r.ata_date || !r.eta_date) return 0;
+  const d = Math.floor((new Date(today) - new Date(r.eta_date)) / 86400000);
+  return d > 0 ? d : 0;
+}
+function renderInbound(root){
+  const all = (cache.inbound||[]).map(r => ({ ...r, _st: inboundStage(r), _late: inboundLateDays(r) }));
+  const q = inFilter.q.trim().toLowerCase();
+  const rows = all.filter(r=>{
+    if (inFilter.st==='open' && r._st.k==='received') return false;
+    if (inFilter.st==='received' && r._st.k!=='received') return false;
+    if (inFilter.st==='late' && !r._late) return false;
+    if (q && ![r.po_number, r.item_name].some(v=>String(v||'').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const open = all.filter(r=>r._st.k!=='received');
+  const openQty = open.reduce((a,r)=>a+(Number(r.shipped_quantity)||0),0);
+  const lateN = open.filter(r=>r._late).length;
+  const nextEta = open.filter(r=>r.eta_date && !r.ata_date && r.eta_date >= today).map(r=>r.eta_date).sort()[0];
+  root.innerHTML = `
+    <div class="kpi-grid" style="margin-bottom:12px">
+      <div class="kpi-card blue"><div class="kpi-icon">🛳️</div><div class="kpi-value">${open.length}</div><div class="kpi-label">بنود لم تُستلم بعد</div></div>
+      <div class="kpi-card blue"><div class="kpi-icon">📦</div><div class="kpi-value">${fmtNum(openQty)}</div><div class="kpi-label">إجمالي الكمية القادمة</div></div>
+      <div class="kpi-card ${lateN?'amber':'green'}"><div class="kpi-icon">⏰</div><div class="kpi-value">${lateN}</div><div class="kpi-label">بنود تجاوزت الوصول المتوقع</div></div>
+      <div class="kpi-card green"><div class="kpi-icon">📅</div><div class="kpi-value" style="font-size:20px">${nextEta?fmtDate(nextEta):'—'}</div><div class="kpi-label">أقرب وصول متوقع</div></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <strong>الشحنات القادمة — عرض فقط (${rows.length} من ${all.length} بند)</strong>
+        <div class="row" style="flex:0;gap:8px">
+          <select id="in-st" style="width:auto">
+            <option value="open" ${inFilter.st==='open'?'selected':''}>لم تُستلم بعد</option>
+            <option value="late" ${inFilter.st==='late'?'selected':''}>المتأخرة عن الوصول المتوقع</option>
+            <option value="received" ${inFilter.st==='received'?'selected':''}>المستلمة</option>
+            <option value="all" ${inFilter.st==='all'?'selected':''}>الكل</option>
+          </select>
+          <button class="btn small" id="exp-in">تصدير إكسل</button>
+          <input id="in-q" value="${escHtml(inFilter.q)}" placeholder="بحث: أمر / صنف" style="width:200px">
+        </div>
+      </div>
+      <div style="overflow:auto;max-height:65vh">
+      <table>
+        <thead><tr><th>الأمر</th><th>الصنف</th><th>الكمية المشحونة</th><th>المرحلة</th><th>الحالة المسجلة</th><th>تاريخ الشحن</th><th>الوصول المتوقع</th><th>الوصول الفعلي</th><th>التخليص</th><th>استلام المستودع</th><th>المستلم فعليًا</th><th>حالة البضاعة</th></tr></thead>
+        <tbody>
+          ${rows.map(r=>{
+            const recQ = r.warehouse_received_quantity;
+            const diff = recQ!=null && Number(recQ)!==Number(r.shipped_quantity);
+            return `<tr>
+              <td>${escHtml(r.po_number||'—')}</td>
+              <td>${escHtml(r.item_name||'—')}</td>
+              <td>${fmtNum(r.shipped_quantity)}</td>
+              <td><span class="badge ${r._st.cls}">${r._st.t}</span>${r._late?` <span class="badge bad">متأخرة ${r._late} يوم</span>`:''}</td>
+              <td>${escHtml(inboundStatusText(r.shipment_status)||'—')}</td>
+              <td>${fmtDate(r.shipped_date)}</td><td>${fmtDate(r.eta_date)}</td><td>${fmtDate(r.ata_date)}</td><td>${fmtDate(r.customs_cleared_date)}</td>
+              <td>${fmtDate(r.warehouse_received_date||r.shipment_received_date)}</td>
+              <td>${recQ!=null?fmtNum(recQ):'—'}${diff?' <span class="badge warn">فرق</span>':''}</td>
+              <td>${escHtml(r.condition_status||'—')}</td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="12" class="muted" style="text-align:center;padding:20px">لا توجد بنود</td></tr>'}
+        </tbody>
+      </table>
+      </div>
+      <p class="muted" style="margin:10px 4px 0">عرض فقط — لا يمكن التعديل. «المرحلة» تُحسب من التواريخ المسجلة؛ والمعتمد للاستلام هو سجل المستودع.</p>
+    </div>`;
+  root.querySelector('#exp-in').onclick = () => exportToExcel(rows.map(r=>({ الأمر:r.po_number, الصنف:r.item_name, الكمية_المشحونة:r.shipped_quantity, المرحلة:r._st.t, الحالة_المسجلة:inboundStatusText(r.shipment_status), تاريخ_الشحن:r.shipped_date, الوصول_المتوقع:r.eta_date, الوصول_الفعلي:r.ata_date, التخليص:r.customs_cleared_date, استلام_المستودع:r.warehouse_received_date||r.shipment_received_date, المستلم_فعليا:r.warehouse_received_quantity, حالة_البضاعة:r.condition_status })), 'inbound_shipments');
+  root.querySelector('#in-st').onchange = e => { inFilter.st = e.target.value; renderInbound(root); };
+  root.querySelector('#in-q').oninput = e => { inFilter.q = e.target.value; const pos = e.target.selectionStart; renderInbound(root); const i = root.querySelector('#in-q'); i.focus(); i.setSelectionRange(pos,pos); };
 }
 
 let finFilter = { q:'', st:'unpaid' };
@@ -3570,7 +3665,7 @@ function userLabel(id){ const p = cache.profiles.find(x=>x.id===id); return p ? 
 // USERS (owner only)
 // ============================================================
 function renderUsers(root){
-  const ASSIGNABLE = ['pending','data_entry','editor','finance','viewer','warehouse'];
+  const ASSIGNABLE = ['pending','data_entry','editor','finance','viewer','warehouse','marketing_viewer'];
   root.innerHTML = `
     <div class="card">
       <div class="toolbar"><strong>المستخدمون (${cache.profiles.length})</strong><button class="btn small" id="exp-users">تصدير إكسل</button></div>
@@ -3839,6 +3934,7 @@ function renderBackup(root){
 /* AR -> EN dictionary. Keys are matched as exact phrases (longest first) inside text nodes/attributes.
    User-entered data (supplier names, notes, item names) is never translated. */
 window.I18N_EN = {
+'الشحنات القادمة':'Inbound shipments','مشاهد التسويق':'Marketing viewer','بنود لم تُستلم بعد':'Items not yet received','إجمالي الكمية القادمة':'Total inbound quantity','بنود تجاوزت الوصول المتوقع':'Items past expected arrival','أقرب وصول متوقع':'Next expected arrival','لم تُستلم بعد':'Not yet received','المتأخرة عن الوصول المتوقع':'Past expected arrival','المستلمة':'Received','بحث: أمر / صنف':'Search: order / item','الكمية المشحونة':'Shipped quantity','المرحلة':'Stage','الحالة المسجلة':'Recorded status','تاريخ الشحن':'Shipped date','الوصول المتوقع':'Expected arrival','الوصول الفعلي':'Actual arrival','التخليص':'Customs cleared','استلام المستودع':'Warehouse receipt','المستلم فعليًا':'Actually received','مستلمة في المستودع':'Received at warehouse','مستلمة (بانتظار تسجيل المستودع)':'Received (warehouse record pending)','مُخلَّصة — في طريقها للمستودع':'Cleared — heading to warehouse','وصلت — بانتظار التخليص':'Arrived — awaiting customs','في الطريق':'In transit','قبل الشحن':'Pre-shipment','فرق':'Diff','لا توجد بنود':'No items',
 /* ---- Tabs & navigation ---- */
 'الدفعات (المالية)':'Payments (Finance)','لوحة المؤشرات':'Dashboard','أوامر الشراء':'Purchase Orders','تقادم الأوامر':'Order Aging',
 'الدفعات':'Payments','الشحنات':'Shipments','خطة الموسم':'Season Plan','الموردون':'Suppliers','العينات':'Samples','استلام المستودع':'Warehouse Receiving',
