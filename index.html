@@ -950,10 +950,12 @@ function renderDashboard(root){
   const completeness = total ? Math.round(filled/total*100) : 0;
 
   // Spend by supplier
+  // الإنفاق بالريال (مجموع البنود × سعر الصرف للأمر) — كان يجمع عملات مختلفة (دولار + ريال) كأنها واحدة. الأوامر الأجنبية بلا سعر صرف تُستثنى [TBD].
+  const sarRate = o => o.currency==='SAR' ? 1 : (Number(o.exchange_rate_to_sar)||0);
   const spendBySupplier = {};
   scopedOrders.forEach(o=>{
     const lines = dashLinesFor(o.id);
-    const spend = lines.reduce((s,l)=>s+(l.line_total||l.unit_price*l.quantity||0),0);
+    const spend = lines.reduce((s,l)=>s+(l.line_total||l.unit_price*l.quantity||0),0) * sarRate(o);
     const name = supplierName(o.supplier_id);
     spendBySupplier[name] = (spendBySupplier[name]||0) + spend;
   });
@@ -998,7 +1000,14 @@ function renderDashboard(root){
   const international = scopedOrders.filter(o=>o.order_type==='دولي').length;
 
   // Active shipments
-  const activeShipments = fShipments.filter(s=>s.status!=='مُستلم').length;
+  // الشحنة مستلمة إذا لها تاريخ استلام، أو حالتها النصية «تم الاستلام…»، أو لها استلام مستودع غير جزئي (حالة الشحنة نص حر ولا تساوي «مُستلم» حرفيًا)
+  const shipmentIsReceived = sh => {
+    if (sh.received_date) return true;
+    const t = String(sh.status||'').replace(/[\u064B-\u065F\u0640]/g,'').trim();
+    if (/تم\s*الاستلام|استلام.*مستودع|^مستلم/.test(t)) return true;
+    return cache.warehouseReceipts.some(r=>r.shipment_id===sh.id && r.received_date && r.status!=='مستلم جزئياً');
+  };
+  const activeShipments = fShipments.filter(sh=>!shipmentIsReceived(sh)).length;
 
   // Closed orders + active suppliers + avg order value (SAR)
   const closedOrders = scopedOrders.filter(o=>o.status==='مُستلم').length;
@@ -1066,7 +1075,7 @@ function renderDashboard(root){
       <div class="kpi-card ${concentration>70?'red':concentration>50?'amber':'green'}">
         <div class="kpi-icon">⚠️</div>
         <div class="kpi-value">${concentration}%</div>
-        <div class="kpi-label">تركّز المورد الأعلى${topSupplier ? ' ('+topSupplier[0]+')' : ''}</div>
+        <div class="kpi-label" title="من إجمالي الإنفاق بالريال">تركّز المورد الأعلى${topSupplier ? ' ('+topSupplier[0]+')' : ''}</div>
         <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${concentration}%"></div></div>
       </div>
       <div class="kpi-card ${overdue.length>0?'red':'green'}">
