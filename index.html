@@ -4711,7 +4711,19 @@ function statusStage(txt){
     const qty=sea.reduce((a,x)=>a+(Number(shipTotalQty(x.s))||0),0);
     const now=new Date(), ym=now.getFullYear()*12+now.getMonth();
     const rc=cache.warehouseReceipts, rcMonth=rc.filter(r=>{ const d=dd(r.received_date); return d&&d.getFullYear()*12+d.getMonth()===ym; }).length;
-    let sumR=0,sumE=0,disc=0; rc.forEach(r=>{ try{ const t=receiptTotals(r); if(t.n){ sumR+=t.rcv; sumE+=t.exp; if(t.rcv!==t.exp) disc++; } }catch(e){} });
+    // مؤشرات الاستلام على مستوى بند/أمر الشراء (تراكمي عبر كل الاستلامات) بدل مقارنة كل استلام وحده
+    // - اكتمال الاستلام = Σ min(مستلم تراكمي، مطلوب) ÷ Σ مطلوب (الزيادة لا تُغطّي عجزًا في بند آخر)
+    // - أمر بفرق = زيادة فوق السماح، أو عجز فوق السماح على أمر حالته «مُستلم»
+    // - أمر باستلام جزئي = عجز فوق السماح على أمر ما زال مفتوحًا (بانتظار الباقي)
+    let sumE=0,sumRc=0,disc=0,partial=0,poWithRc=0;
+    try{
+      const cumByLine=new Map(); cache.warehouseReceiptLines.forEach(l=>{ if(l.po_line_item_id) cumByLine.set(l.po_line_item_id,(cumByLine.get(l.po_line_item_id)||0)+(Number(l.received_quantity)||0)); });
+      const byPo=new Map();
+      cumByLine.forEach((cum,id)=>{ const pl=cache.lines.find(x=>x.id===id); if(!pl||pl.quantity==null) return; const e=Number(pl.quantity);
+        const a=byPo.get(pl.po_id)||{exp:0,short:0,over:0}; a.exp+=e; a.short+=Math.max(e-cum,0); a.over+=Math.max(cum-e,0); byPo.set(pl.po_id,a); sumE+=e; sumRc+=Math.min(cum,e); });
+      byPo.forEach((a,poId)=>{ poWithRc++; const tol=a.exp*RCV_TOL_PCT/100; const po=cache.orders.find(o=>o.id===poId); const closed=po&&po.status==='مُستلم';
+        if(a.over>tol||(a.short>tol&&closed)) disc++; else if(a.short>tol) partial++; });
+    }catch(e){ console.warn('[receiving KPIs]',e); }
     const damaged=rc.filter(r=>r.condition_status&&r.condition_status!=='سليمة بالكامل').length;
     const shippedIds=new Set(); cache.shipments.forEach(s=>shipPoIds(s).forEach(id=>shippedIds.add(id)));
     const noShip=cache.orders.filter(o=>o.status!=='مُستلم'&&o.status!=='مُلغى'&&o.order_type==='دولي'&&!shippedIds.has(o.id));
@@ -4721,7 +4733,7 @@ function statusStage(txt){
       contSea:sea.reduce((a,x)=>a+x.containers,0),qtySea:qty,
       transit:avg(pairs('shipped_date','ata_date')),clear:avg(pairs('ata_date','customs_cleared_date')),toWh:avg(pairs('customs_cleared_date','received_date')),
       onTimePct:arrived.length?Math.round(onTime/arrived.length*100):null,arrivedN:arrived.length,
-      rc,rcMonth,disc,damaged,acc:sumE?Math.round(sumR/sumE*1000)/10:null,noShip};
+      rc,rcMonth,disc,partial,poWithRc,damaged,acc:sumE?Math.round(sumRc/sumE*1000)/10:null,noShip};
   }
 
   function series(field,n=6){
@@ -4771,8 +4783,9 @@ function statusStage(txt){
     const C=[
       kpi({icon:'📥',value:M.rc.length,label:T('استلامات المستودع (in-load)','Warehouse receipts (in-load)'),color:'blue',go:'warehouse_receipts',pct:100}),
       kpi({icon:'🗓️',value:M.rcMonth,label:T('استلامات هذا الشهر','Receipts this month'),color:'green',go:'warehouse_receipts',pct:pctOf(M.rcMonth,M.rc.length)}),
-      kpi({icon:'⚖️',value:M.acc,suffix:M.acc==null?'':'%',label:T('دقة الاستلام (مستلم ÷ متوقع)','Receiving accuracy (received ÷ expected)'),color:M.acc==null?'blue':M.acc>=98?'green':M.acc>=90?'amber':'red',go:'warehouse_receipts',pct:M.acc||0}),
-      kpi({icon:'🧩',value:M.disc,label:T('استلامات بها فروقات كمية','Receipts with quantity gaps'),color:M.disc?'amber':'green',go:'warehouse_receipts',pct:pctOf(M.disc,M.rc.length)}),
+      kpi({icon:'⚖️',value:M.acc,suffix:M.acc==null?'':'%',label:T('اكتمال الاستلام (مستلم ÷ مطلوب على الأوامر)','Receiving completeness (received ÷ ordered, per PO)'),color:M.acc==null?'blue':M.acc>=98?'green':M.acc>=90?'amber':'red',go:'warehouse_receipts',pct:M.acc||0,hint:T('تراكمي عبر كل الاستلامات لكل بند أمر شراء؛ الزيادة لا تُحتسب لتغطية عجز بند آخر','Cumulative across all receipts per PO line; over-receipt does not offset shortages on other lines')}),
+      kpi({icon:'⏳',value:M.partial,label:T('أوامر باستلام جزئي (بانتظار الباقي)','POs partially received (remainder pending)'),color:M.partial?'amber':'green',go:'warehouse_receipts',pct:pctOf(M.partial,M.poWithRc),hint:T(`من ${M.poWithRc} أمر لها استلامات`,`of ${M.poWithRc} POs with receipts`)}),
+      kpi({icon:'🧩',value:M.disc,label:T('أوامر بها فروقات كمية (زيادة / عجز بعد الإغلاق)','POs with quantity variance (over / short after closing)'),color:M.disc?'amber':'green',go:'warehouse_receipts',pct:pctOf(M.disc,M.poWithRc),hint:T(`من ${M.poWithRc} أمر لها استلامات · السماح ${RCV_TOL_PCT}%`,`of ${M.poWithRc} POs with receipts · tolerance ${RCV_TOL_PCT}%`)}),
       kpi({icon:'💥',value:M.damaged,label:T('استلامات بها تلف','Receipts with damage'),color:M.damaged?'red':'green',go:'warehouse_receipts',pct:pctOf(M.damaged,M.rc.length)}),
     ];
     return {A,B,C};
