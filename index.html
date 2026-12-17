@@ -3120,11 +3120,38 @@ function lineExpected(l){
   if (pl && pl.quantity!=null) return Number(pl.quantity);
   return l.ordered_quantity!=null ? Number(l.ordered_quantity) : null;
 }
+// نسبة سماح للمطابقة التراكمية (من إجمالي المطلوب). [قرار أحمد: القيمة الافتراضية 0.5% قابلة للتغيير]
+const RCV_TOL_PCT = 0.5;
+// ترتيب الاستلامات زمنيًا (تاريخ الاستلام ثم وقت الإنشاء) لحساب الرصيد التراكمي
+function receiptOrderKey(r){ return String(r.received_date||'') + '|' + String(r.created_at||''); }
+// إجمالي المستلم لبند أمر شراء حتى هذا الاستلام (شاملًا إياه)
+function cumReceivedUpTo(r, poLineId){
+  const key = receiptOrderKey(r);
+  const byId = cumReceivedUpTo._m || (cumReceivedUpTo._m = new Map(cache.warehouseReceipts.map(x=>[x.id,x])));
+  return cache.warehouseReceiptLines.reduce((a,l)=>{
+    if (l.po_line_item_id!==poLineId) return a;
+    const rc = byId.get(l.receipt_id);
+    return (rc && receiptOrderKey(rc)<=key) ? a + (Number(l.received_quantity)||0) : a;
+  },0);
+}
 function receiptTotals(r){
+  cumReceivedUpTo._m = null; // تحديث الخريطة بعد أي تحميل جديد للبيانات
   const ls = receiptLinesFor(r.id);
-  return { n: ls.length,
-    exp: ls.reduce((a,l)=>a+(lineExpected(l)||0),0),
-    rcv: ls.reduce((a,l)=>a+(Number(l.received_quantity)||0),0) };
+  // لكل بند أمر شراء مرتبط: المطلوب كاملًا مقابل إجمالي المستلم تراكميًا. البنود غير المربوطة (يدوية) تبقى بمقارنة الاستلام وحده.
+  const linked = new Map(); let manualExp=0, manualRcv=0, manualN=0, thisRcv=0;
+  ls.forEach(l=>{
+    const q = Number(l.received_quantity)||0; thisRcv += q;
+    const pl = l.po_line_item_id ? cache.lines.find(x=>x.id===l.po_line_item_id) : null;
+    if (pl && pl.quantity!=null) { if(!linked.has(pl.id)) linked.set(pl.id, { exp:Number(pl.quantity), cum:cumReceivedUpTo(r, pl.id) }); }
+    else { manualN++; manualExp += (lineExpected(l)||0); manualRcv += q; }
+  });
+  let exp=manualExp, cum=manualRcv, short=Math.max(manualExp-manualRcv,0), over=Math.max(manualRcv-manualExp,0);
+  linked.forEach(v=>{ exp+=v.exp; cum+=v.cum; short+=Math.max(v.exp-v.cum,0); over+=Math.max(v.cum-v.exp,0); });
+  const tol = exp*RCV_TOL_PCT/100;
+  const state = (short<=tol && over<=tol) ? 'ok' : (short>tol ? 'partial' : 'over');
+  return { n: ls.length, exp, rcv: cum, thisRcv, short, over, state, manualN,
+    // توافق مع الاستخدامات القديمة
+    diff: cum-exp };
 }
 
 function renderWarehouseReceipts(root){
@@ -3147,8 +3174,16 @@ function renderWarehouseReceipts(root){
             const ship = cache.shipments.find(s=>s.id===r.shipment_id);
             const condBad = r.condition_status && r.condition_status !== 'سليمة بالكامل';
             const pos = receiptPoNumbers(r), sups = receiptSupplierNames(r), t = receiptTotals(r);
-            const diff = t.rcv - t.exp;
-            const tot = t.n ? `${fmtNum(t.rcv)} / ${fmtNum(t.exp)} ${diff===0?'<span class="badge ok">مطابق</span>':`<span class="badge ${diff<0?'bad':'warn'}">${diff>0?'+':''}${fmtNum(diff)}</span>`}` : '—';
+            const tot = !t.n ? '—' : (() => {
+              const head = `${fmtNum(t.rcv)} / ${fmtNum(t.exp)}`;
+              const sub = t.thisRcv!==t.rcv ? `<div class="muted" style="font-size:11px">في هذا الاستلام: ${fmtNum(t.thisRcv)}</div>` : '';
+              const badges = [];
+              if (t.state==='ok') badges.push('<span class="badge ok">مطابق (تراكمي)</span>');
+              if (t.state==='partial') badges.push(`<span class="badge warn">جزئي — متبقي ${fmtNum(t.short)}</span>`);
+              if (t.over>t.exp*RCV_TOL_PCT/100) badges.push(`<span class="badge warn">+${fmtNum(t.over)} زيادة</span>`);
+              if (t.manualN) badges.push(`<span class="badge info" title="بنود غير مربوطة ببند أمر الشراء: تُقارن بالاستلام وحده">${t.manualN} غير مربوط</span>`);
+              return `${head} ${badges.join(' ')}${sub}`;
+            })();
             return `<tr>
               ${bulkTdHtml('receipts', r.id)}<td>${pos.length?pos.map(escHtml).join('، '):'—'}</td>
               <td>${sups.length?sups.map(escHtml).join('، '):'—'}</td>
@@ -3180,8 +3215,9 @@ function renderWarehouseReceipts(root){
       ls.forEach(l=>{
         const po = cache.orders.find(o=>o.id===(l.po_id || cache.lines.find(x=>x.id===l.po_line_item_id)?.po_id));
         const exp = lineExpected(l);
-        rows.push({ ...base, أمر_البند: po?po.po_number:'', الصنف: l.item_name, المتوقع: exp, المستلم: Number(l.received_quantity),
-          الفرق: exp!=null ? Number(l.received_quantity)-exp : '', ملاحظات_الفرق: l.discrepancy_notes });
+        const cum = l.po_line_item_id ? cumReceivedUpTo(r, l.po_line_item_id) : Number(l.received_quantity);
+        rows.push({ ...base, أمر_البند: po?po.po_number:'', الصنف: l.item_name, المتوقع: exp, المستلم_في_هذا_الاستلام: Number(l.received_quantity),
+          المستلم_تراكمي: cum, المتبقي_على_الأمر: exp!=null ? Math.max(exp-cum,0) : '', الفرق_التراكمي: exp!=null ? cum-exp : '', ملاحظات_الفرق: l.discrepancy_notes });
       });
     });
     exportToExcel(rows, 'warehouse_receipts');
@@ -4019,7 +4055,7 @@ window.I18N_EN = {
 'استلامات المستودع':'Warehouse receipts','استلام':'receipt','استلم':'Received','استلم بواسطة':'Received by','اسم مسؤول المستودع':'Warehouse officer name','تاريخ الاستلام':'Receiving date','موقع المستودع':'Warehouse location',
 'المستودع الرئيسي':'Main warehouse','مستودع خمرة':'Khumra warehouse','مثال: المستودع الرئيسي، مستودع خمرة':'Example: Main warehouse, Khumra warehouse','حالة البضاعة':'Goods condition','حالة البضاعة المستلمة':'Condition of received goods',
 'سليمة بالكامل':'Fully intact','تالفة جزئيًا':'Partially damaged','تالفة كليًا':'Totally damaged','مستلم بالكامل':'Fully received','مستلم جزئياً':'Partially received','به فروقات':'Has discrepancies','مطابق':'Matches',
-'المتوقع':'Expected','المستلم':'Received','المستلم فعليًا':'Actually received','المستلم / المتوقع':'Received / Expected','الكمية المتوقعة':'Expected quantity','الفرق':'Difference','ملاحظة الفرق':'Difference note','ملاحظات الفرق':'Difference notes',
+'المتوقع':'Expected','المستلم':'Received','مطابق (تراكمي)':'Matched (cumulative)','في هذا الاستلام:':'In this receipt:','زيادة':'over','غير مربوط':'unlinked','جزئي — متبقي':'Partial — remaining','المستلم فعليًا':'Actually received','المستلم / المتوقع':'Received / Expected','الكمية المتوقعة':'Expected quantity','الفرق':'Difference','ملاحظة الفرق':'Difference note','ملاحظات الفرق':'Difference notes',
 'أوامر الشراء في هذا الاستلام (يمكن أكثر من أمر)':'Purchase orders in this receipt (more than one allowed)','أصناف الاستلام (الكميات الفعلية)':'Receipt items (actual quantities)','بنود الاستلام':'Receipt lines','بنود استلام المستودع':'Warehouse receipt lines',
 'اختر أمر شراء واحدًا أو أكثر لتظهر أصنافه هنا وتسجّل الكمية المستلمة فعليًا':'Select one or more purchase orders to list their items here and record the quantity actually received','لم يُختر أي أمر بعد':'No order selected yet',
 'تعبئة الفارغ بالمتوقع':'Fill blanks with expected','صنف خارج الأمر':'Item outside the order','خارج الأمر':'Outside the order','المطلوب (الأمر)':'Ordered (PO)','المطلوب في الأمر)':'Ordered in the PO)',
